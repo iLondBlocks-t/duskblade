@@ -5,128 +5,181 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Duskblade: Silhouette Duels</title>
 <meta name="description" content="Duskblade is a 3D silhouette fighting game for Android. Chain combos, parry on the beat, climb the ladder.">
-<meta name="theme-color" content="#0b0a12">
+<meta name="theme-color" content="#07060b">
 <meta property="og:title" content="Duskblade: Silhouette Duels">
 <meta property="og:description" content="Chain combos. Parry on the beat. Climb the ladder at dusk.">
 <meta property="og:image" content="assets/poster.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=Fraunces:ital,wght@1,300;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body>
+<body class="loading">
+
+<div class="loader" id="loader">
+  <div class="loader-word"><span>D</span><span>U</span><span>S</span><span>K</span><span>B</span><span>L</span><span>A</span><span>D</span><span>E</span></div>
+  <div class="loader-bar"><i id="lbar"></i></div>
+  <div class="loader-num"><b id="lnum">0</b>%</div>
+</div>
+
+<div class="cursor" id="cursor"><span id="cursorLabel"></span></div>
+<div class="cursor-dot" id="cursorDot"></div>
 <div class="grain"></div>
+<div class="progress"><i id="prog"></i></div>
+
 <header class="nav" id="nav">
-  <a class="logo" href="#top">DUSK<span>BLADE</span></a>
-  <nav>
-    <a href="#trailer">Trailer</a>
-    <a href="#combat">Combat</a>
-    <a href="#ladder">Ladder</a>
-    <a href="#download">Download</a>
+  <a class="logo" href="#top" data-cursor="hover">DUSKBLADE</a>
+  <nav class="links">
+    <a href="#film" data-cursor="hover"><i>01</i>Film</a>
+    <a href="#combat" data-cursor="hover"><i>02</i>Combat</a>
+    <a href="#shade" data-cursor="hover"><i>03</i>Fighter</a>
+    <a href="#ladder" data-cursor="hover"><i>04</i>Ladder</a>
+    <a href="#download" data-cursor="hover"><i>05</i>Download</a>
   </nav>
-  <div class="auth" id="auth">
-    <button class="btn ghost sm" id="openLogin">Sign in</button>
-  </div>
+  <div class="auth" id="auth"></div>
 </header>
 
 <main id="top">
-  <section class="hero">
-    <video class="hero-bg" src="assets/trailer.mp4" poster="assets/poster.jpg" autoplay muted loop playsinline></video>
-    <div class="hero-fade"></div>
-    <div class="sun"></div>
-    <img class="hero-fighter" src="assets/shade.png" alt="The Shade, a neon-edged armored fighter">
-    <div class="hero-copy">
-      <p class="eyebrow">Silhouette Duels &middot; Android</p>
-      <h1>DUSK<span>BLADE</span></h1>
-      <p class="lede">Two shadows. One red horizon. Chain your strikes, parry on the beat, and cut your way up the ladder.</p>
-      <div class="cta">
-        <a class="btn primary" href="#download">Get the game</a>
-        <a class="btn ghost" href="#trailer">Watch gameplay</a>
+<!-- HERO -->
+<section class="hero" id="hero">
+  <video class="hero-video" src="assets/trailer.mp4" poster="assets/poster.jpg" autoplay muted loop playsinline></video>
+  <div class="hero-shade"></div>
+  <div class="hero-sun"></div>
+  <div class="hero-meta top"><span>Silhouette Duels</span><span>Android / 3D</span></div>
+  <h1 class="hero-title" aria-label="Duskblade">
+    <span class="line"><span class="w" data-split>DUSK</span></span>
+    <span class="line"><span class="w" data-split>BLADE</span></span>
+  </h1>
+  <img class="hero-fighter" id="heroFighter" src="assets/shade.png" alt="The Shade">
+  <div class="hero-bottom">
+    <p class="hero-lede">Two shadows on a red horizon. Chain your strikes, parry on the beat, climb the ladder.</p>
+    <div class="hero-cta">
+      <a href="#download" class="mbtn primary" data-magnetic data-cursor="hover"><span>Get the game</span></a>
+      <a href="#film" class="mbtn ghost" data-magnetic data-cursor="hover"><span>Watch the film</span></a>
+    </div>
+    <div class="scrollhint"><i></i>Scroll</div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<section class="marquee" aria-hidden="true">
+  <div class="track" id="track">
+    <span>PARRY</span><em>/</em><span>DODGE</span><em>/</em><span>CHAIN</span><em>/</em><span>STRIKE</span><em>/</em>
+    <span>PARRY</span><em>/</em><span>DODGE</span><em>/</em><span>CHAIN</span><em>/</em><span>STRIKE</span><em>/</em>
+  </div>
+</section>
+
+<!-- FILM: pinned, video grows to fullscreen -->
+<section class="film" id="film">
+  <div class="film-pin">
+    <div class="film-kicker"><span class="sec-no">01</span>The film</div>
+    <div class="film-frame" id="filmFrame" data-cursor="play">
+      <video id="filmVideo" preload="auto" src="assets/trailer.mp4" poster="assets/poster.jpg" muted loop playsinline></video>
+      <div class="film-ui"><span id="filmState">Tap to play with sound</span></div>
+    </div>
+    <h2 class="film-title"><span>Every duel</span><span>is a <em>dusk.</em></span></h2>
+  </div>
+</section>
+
+<!-- COMBAT: horizontal pinned -->
+<section class="combat" id="combat">
+  <div class="combat-pin">
+    <div class="combat-head"><span class="sec-no">02</span><h2>Combat</h2></div>
+    <div class="combat-track" id="ctrack">
+      <article class="panel intro">
+        <h3>Fast to learn.<br><em>Hard to read.</em></h3>
+        <p>Three buttons, one dash, one guard. Everything else is timing.</p>
+      </article>
+      <article class="panel card">
+        <span class="big-no">01</span>
+        <h3>Chain</h3>
+        <p>Mix punch, kick and weapon strikes into strings that bend around a guard.</p>
+        <div class="keys"><b>Punch</b><b>Kick</b><b>Weapon</b></div>
+      </article>
+      <article class="panel card">
+        <span class="big-no">02</span>
+        <h3>Parry</h3>
+        <p>Block just before a hit lands and the duel flips. Miss it and you pay.</p>
+        <div class="keys"><b>Block</b><b class="hot">Perfect</b></div>
+      </article>
+      <article class="panel card">
+        <span class="big-no">03</span>
+        <h3>Dodge</h3>
+        <p>Slip away with a dash. Build your meter by fighting, then release your special.</p>
+        <div class="keys"><b>Dodge</b><b>Special</b></div>
+      </article>
+      <article class="panel shotpanel"><img src="assets/gameplay.png" alt="Round 1 gameplay" loading="lazy"><span>Round 1 / Knight vs Grave Minion</span></article>
+    </div>
+  </div>
+</section>
+
+<!-- SHADE: interactive spotlight -->
+<section class="shade" id="shade">
+  <div class="shade-bg-word" aria-hidden="true">SHADE</div>
+  <div class="shade-wrap">
+    <div class="shade-copy">
+      <div class="sec-no">03</div>
+      <h2>The Shade</h2>
+      <p>Cold neon edges on black armor. Move your cursor, or drag a finger, to light him up.</p>
+      <div class="stats" id="stats">
+        <button class="stat on" data-v="78" data-cursor="hover"><b>Power</b><span><i></i></span><u>78</u></button>
+        <button class="stat" data-v="86" data-cursor="hover"><b>Speed</b><span><i></i></span><u>86</u></button>
+        <button class="stat" data-v="64" data-cursor="hover"><b>Guard</b><span><i></i></span><u>64</u></button>
+      </div>
+      <div class="roster">
+        <div class="slot on"><img src="assets/shade.png" alt=""><em>Shade</em></div>
+        <div class="slot lock"><img src="assets/shade.png" alt=""><em>Locked</em></div>
+        <div class="slot lock"><img src="assets/shade.png" alt=""><em>Locked</em></div>
       </div>
     </div>
-    <a class="scroll" href="#trailer" aria-label="Scroll">&#8595;</a>
-  </section>
-
-  <section class="strip">
-    <div><b>3D</b><span>silhouette fighters</span></div>
-    <div><b>10</b><span>ladder duels</span></div>
-    <div><b>Best of 3</b><span>rounds</span></div>
-    <div><b>Android</b><span>APK build</span></div>
-  </section>
-
-  <section class="sec" id="trailer">
-    <div class="head"><p class="eyebrow">Gameplay</p><h2>See a duel in motion</h2></div>
-    <div class="player" id="player">
-      <video id="clip" src="assets/trailer.mp4" poster="assets/poster.jpg" playsinline loop></video>
-      <button class="play" id="playBtn" aria-label="Play clip"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-      <div class="player-tag">Captured in-game &middot; 10s</div>
+    <div class="stage" id="stage" data-cursor="light">
+      <div class="stage-ring"></div>
+      <img class="stage-dark" src="assets/shade.png" alt="">
+      <img class="stage-lit" id="stageLit" src="assets/shade.png" alt="The Shade, lit by spotlight">
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="sec split" id="combat">
-    <div class="copy">
-      <p class="eyebrow">Combat</p>
-      <h2>Fast to learn.<br>Hard to read.</h2>
-      <ul class="feat">
-        <li><i>01</i><div><h3>Chain combos</h3><p>Mix punch, kick and weapon strikes into strings that bend around your opponent's guard.</p></div></li>
-        <li><i>02</i><div><h3>Parry on the beat</h3><p>Block just before a hit lands and the duel flips. Miss it and you pay.</p></div></li>
-        <li><i>03</i><div><h3>Dodge and special</h3><p>Slip away with a dash, build your meter by fighting, then release your special.</p></div></li>
-      </ul>
-    </div>
-    <figure class="shot tilt"><img src="assets/gameplay.png" alt="Round 1 gameplay screenshot" loading="lazy"><figcaption>Round 1: Knight vs Grave Minion</figcaption></figure>
-  </section>
+<!-- LADDER -->
+<section class="ladder" id="ladder">
+  <div class="ladder-head">
+    <div class="sec-no">04</div>
+    <h2>Climb the <em>ladder</em></h2>
+    <p>Ten duels. Each is best of three. Stars are bosses.</p>
+  </div>
+  <div class="rungs" id="rungs"></div>
+  <div class="rung-info" id="rungInfo">
+    <div class="ri-no" id="riNo">01</div>
+    <div><h3 id="riName">Grave Minion</h3><p id="riText">Round one. Learn the guard.</p></div>
+  </div>
+  <div class="menushots">
+    <img src="assets/ladder.png" alt="The Ladder screen" loading="lazy">
+    <img src="assets/menu.png" alt="Main menu" loading="lazy">
+  </div>
+</section>
 
-  <section class="sec split rev" id="ladder">
-    <figure class="shot tilt"><img src="assets/ladder.png" alt="The Ladder screen" loading="lazy"><figcaption>The Ladder: ten duels, star fights are bosses</figcaption></figure>
-    <div class="copy">
-      <p class="eyebrow">Progression</p>
-      <h2>Climb the Ladder</h2>
-      <p class="body">Ten duels, each best of three. Star fights are bosses. Earn coins, unlock fighters and spend them on upgrades between matches.</p>
-      <div class="menushot"><img src="assets/menu.png" alt="Main menu" loading="lazy"></div>
-    </div>
-  </section>
-
-  <section class="sec roster">
-    <div class="head"><p class="eyebrow">Fighters</p><h2>Meet the Shade</h2></div>
-    <div class="rcard">
-      <img src="assets/shade.png" alt="The Shade">
-      <div>
-        <h3>The Shade</h3>
-        <p>Armor edged in cold neon. Quiet, patient, lethal at close range. More fighters are on the way.</p>
-        <div class="bars">
-          <label>Power<span><em style="--w:78%"></em></span></label>
-          <label>Speed<span><em style="--w:86%"></em></span></label>
-          <label>Guard<span><em style="--w:64%"></em></span></label>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec dl" id="download">
-    <div class="head"><p class="eyebrow">Download</p><h2>Take it with you</h2></div>
-    <div class="dlbox">
-      <div>
-        <h3>Duskblade for Android</h3>
-        <p id="dlNote">The APK is not published yet. This button turns on as soon as the first release is uploaded.</p>
-        <ol class="steps"><li>Download the APK.</li><li>Open it and allow installs from your browser if asked.</li><li>Install and fight.</li></ol>
-      </div>
-      <div class="dlbtns">
-        <a class="btn primary big disabled" id="dlBtn" href="#download" aria-disabled="true">Coming soon</a>
-        <a class="btn ghost" id="relBtn" href="https://github.com/iLondBlocks-t/duskblade/releases">Releases on GitHub</a>
-      </div>
-    </div>
-  </section>
+<!-- DOWNLOAD -->
+<section class="download" id="download">
+  <div class="dl-word" aria-hidden="true">FIGHT</div>
+  <div class="dl-inner">
+    <div class="sec-no">05</div>
+    <h2>Take it <em>with you.</em></h2>
+    <p id="dlNote">The APK is not published yet. This button turns on as soon as the first release is uploaded.</p>
+    <a class="mbtn primary huge disabled" id="dlBtn" href="#download" data-magnetic data-cursor="hover" aria-disabled="true"><span>Coming soon</span></a>
+    <a class="textlink" id="relBtn" href="https://github.com/iLondBlocks-t/duskblade/releases" data-cursor="hover">Releases on GitHub</a>
+  </div>
+</section>
 </main>
 
 <footer>
-  <div class="logo">DUSK<span>BLADE</span></div>
+  <div class="logo">DUSKBLADE</div>
   <p>Silhouette Duels. Made with AI.</p>
-  <a href="https://github.com/iLondBlocks-t/duskblade">Source on GitHub</a>
+  <a href="https://github.com/iLondBlocks-t/duskblade" data-cursor="hover">Source on GitHub</a>
 </footer>
 
 <div class="modal" id="modal" hidden>
-  <div class="card" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="mt">
     <button class="x" id="closeLogin" aria-label="Close">&times;</button>
     <h3 id="mt">Join the duel</h3>
     <p>Sign in with Google to save your name for the leaderboard and get release news.</p>
@@ -135,6 +188,10 @@
     <p class="fine">We only read your name, email and photo from Google. Nothing is sent to a server.</p>
   </div>
 </div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
