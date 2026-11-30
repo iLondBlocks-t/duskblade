@@ -16588,7 +16588,7 @@ window.__Ri = Ri;
 window.__Rn = Rn;
 ;
 (function() {
-  var BASE = window.__BASE || 7, CUR = window.__CUR || BASE, CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
+  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 9), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
   function idb() {
     return new Promise(function(res, rej) {
       var r = indexedDB.open("dusk", 1);
@@ -16617,6 +16617,9 @@ window.__Rn = Rn;
   b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:50;background:rgba(0,0,0,.6);color:#fff;font:600 12px sans-serif;padding:6px 10px;border:1px solid #fff5;border-radius:8px;display:none;cursor:pointer;user-select:none";
   b.textContent = "\u27F3 UPDATE (v" + CUR + ")";
   document.body.appendChild(b);
+  var ab = document.createElement("div");
+  ab.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9999;background:rgba(0,0,0,.8);color:#fff;font:700 14px sans-serif;padding:8px 16px;border:1px solid #ffb84d;border-radius:10px;display:none;pointer-events:none";
+  document.body.appendChild(ab);
   function title() {
     var t = document.getElementById("s-title");
     return t && getComputedStyle(t).display !== "none" && !(window.NET && NET.on);
@@ -16628,18 +16631,28 @@ window.__Rn = Rn;
   function chk(manual) {
     if (busy) return;
     busy = 1;
-    b.textContent = "Checking\u2026";
+    var auto = !manual;
+    if (!auto) b.textContent = "Checking\u2026";
     fetch(CFG + "version.json?t=" + Date.now(), { cache: "no-store" }).then(function(r) {
       if (!r.ok) throw 0;
       return r.json();
     }).then(function(j) {
       if (!j || !(j.v > CUR)) {
+        if (auto) { busy = 0; return; }
         b.textContent = "\u2713 Up to date (v" + CUR + ")";
         busy = 0;
         setTimeout(function() {
           b.textContent = "\u27F3 UPDATE (v" + CUR + ")";
         }, 2500);
         return;
+      }
+      if (auto) {
+        try {
+          if (localStorage.getItem("dusk_auto_try") === String(j.v)) { busy = 0; return; }
+          localStorage.setItem("dusk_auto_try", String(j.v));
+        } catch (e) {}
+        ab.textContent = "\u27F3 Updating to v" + j.v + "\u2026";
+        ab.style.display = "block";
       }
       b.textContent = "Downloading v" + j.v + "\u2026";
       return fetch(CFG + "game.js?t=" + Date.now(), { cache: "no-store" }).then(function(r) {
@@ -16650,13 +16663,15 @@ window.__Rn = Rn;
         return put("code", { v: j.v, code });
       }).then(function() {
         b.textContent = "Updated to v" + j.v + ". Restarting\u2026";
+        if (auto) ab.textContent = "\u2713 Updated to v" + j.v + ". Restarting\u2026";
         setTimeout(function() {
           location.reload();
         }, 900);
       });
     }).catch(function() {
-      b.textContent = "Update failed. Check your internet.";
       busy = 0;
+      if (auto) { ab.style.display = "none"; try { localStorage.removeItem("dusk_auto_try"); } catch (e) {} return; }
+      b.textContent = "Update failed. Check your internet.";
       setTimeout(function() {
         b.textContent = "\u27F3 UPDATE (v" + CUR + ")";
       }, 3e3);
@@ -16665,6 +16680,9 @@ window.__Rn = Rn;
   b.onclick = function() {
     chk(1);
   };
+  setTimeout(function() {
+    if (!(window.NET && NET.on)) chk(0);
+  }, 1200);
   setTimeout(function() {
     fetch(CFG + "version.json?t=" + Date.now(), { cache: "no-store" }).then(function(r) {
       return r.ok ? r.json() : null;
