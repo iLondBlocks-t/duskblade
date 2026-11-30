@@ -189,7 +189,8 @@ footer a:hover{color:var(--gold)}
 @media(max-width:860px){
  .links{display:none}
  .hero-title{font-size:30vw}
- .hero-fighter{height:62vh}
+ .hero-fighter{height:50vh;left:68%;bottom:14vh}
+ .hero-title{top:34%}
  .hero-bottom{flex-direction:column;align-items:flex-start;bottom:28px}
  .hero-cta{justify-content:flex-start}
  .film-frame{clip-path:inset(30% 6% 30% 6% round 16px)}

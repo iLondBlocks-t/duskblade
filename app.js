@@ -51,7 +51,7 @@
       .from('.hero-title .w',{yPercent:110,duration:1.4,stagger:.12,ease:'power4.out'},'-=.5')
       .from('.hero-fighter',{y:120,opacity:0,duration:1.5,ease:'power3.out'},'-=1.1')
       .from('.hero-bottom > *,.hero-meta',{y:30,opacity:0,duration:1,stagger:.1,ease:'power3.out'},'-=.9')
-      .from('.nav',{y:-40,opacity:0,duration:.8},'-=.8')
+      .from('.nav',{y:-40,opacity:0,duration:.8,clearProps:'transform,opacity'},'-=.8')
       .set('.loader',{display:'none'});
     setupScroll();
   }
