@@ -15263,7 +15263,14 @@ var Ie = (i13) => document.getElementById(i13), $s = (i13, e, t) => Math.max(e, 
   } catch (e) {
   }
 }, Gx = Ie("gl"), ss = new tl({ canvas: Gx, antialias: true, powerPreference: "high-performance" });
-ss.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+var GFX = { modes: { high: [2, 0.95], balanced: [1.5, 0.85], low: [1, 0.75] }, key: "high", floor: 0.95 };
+try { var _gk = localStorage.getItem("dusk_gfx"); if (GFX.modes[_gk]) GFX.key = _gk; } catch (e) {}
+function gfxApply() {
+  var m = GFX.modes[GFX.key];
+  GFX.floor = m[1];
+  ss.setPixelRatio(Math.max(m[1], Math.min(window.devicePixelRatio || 1, m[0])));
+}
+gfxApply();
 ss.outputColorSpace = dt;
 var Vn = new vr(), Gn = new Mt(30, 16 / 9, 0.1, 200);
 function Ah() {
@@ -15274,7 +15281,7 @@ addEventListener("resize", Ah);
 Ah();
 var Vx = new Zi(), Wx = new sl(), Xx = (i13, e = true) => new Promise((t, n) => Vx.load(i13, (s) => {
   e && (s.colorSpace = dt), s.anisotropy = 4, t(s);
-}, void 0, n)), nf = {}, Qr = (i13) => nf[i13] || (nf[i13] = new Promise((e, t) => Wx.load(i13, e, void 0, t))), sf = {}, rf = (i13, e) => sf[i13] || (sf[i13] = Xx(i13, e)), bh = new rn({ uniforms: { map: { value: null }, tint: { value: new N(1, 1, 1) }, vig: { value: 0 } }, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform sampler2D map;uniform vec3 tint;varying vec2 vUv;void main(){vec3 c=texture2D(map,vUv).rgb;c=pow(c,vec3(1.0));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.15)*tint;c=c*c*1.15;c*=0.9+0.1*vUv.y;gl_FragColor=vec4(c,1.);}", depthWrite: false, fog: false }), js = new ft(new ii(1, 1), bh);
+}, void 0, n)), nf = {}, Qr = (i13) => nf[i13] || (nf[i13] = new Promise((e, t) => Wx.load(i13, e, void 0, t))), sf = {}, rf = (i13, e) => sf[i13] || (sf[i13] = Xx(i13, e)), bh = new rn({ uniforms: { map: { value: null }, tint: { value: new N(1, 1, 1) }, vig: { value: 0 }, px: { value: new De(1 / 2048, 1 / 1024) } }, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform sampler2D map;uniform vec3 tint;uniform vec2 px;varying vec2 vUv;void main(){vec3 c0=texture2D(map,vUv).rgb;vec3 bl=(texture2D(map,vUv+vec2(px.x,0.)).rgb+texture2D(map,vUv-vec2(px.x,0.)).rgb+texture2D(map,vUv+vec2(0.,px.y)).rgb+texture2D(map,vUv-vec2(0.,px.y)).rgb)*.25;vec3 c=clamp(c0+(c0-bl)*.7,0.,1.);c=pow(c,vec3(1.0));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.15)*tint;c=c*c*1.15;c*=0.9+0.1*vUv.y;gl_FragColor=vec4(c,1.);}", depthWrite: false, fog: false }), js = new ft(new ii(1, 1), bh);
 js.position.set(0, 7, -34);
 js.scale.set(96, 54, 1);
 js.renderOrder = -10;
@@ -15294,7 +15301,7 @@ var qx = Eh([[0, "rgba(0,0,0,.7)"], [0.6, "rgba(0,0,0,.35)"], [1, "rgba(0,0,0,0)
 function vf(i13) {
   return __async(this, null, function* () {
     let e = Sh[i13 % Sh.length], [t, n] = yield Promise.all([rf("assets/bg/" + e.img + ".jpg", false), rf("assets/ground/" + e.ground + ".jpg", false)]);
-    t.colorSpace = wn, n.wrapS = n.wrapT = Nn, bh.uniforms.map.value = t, bh.uniforms.tint.value.set(...e.tint), cl.uniforms.map.value = n, cl.uniforms.tint.value.set(...e.gtint), cl.uniforms.fogc.value.set(e.fog);
+    t.colorSpace = wn, n.wrapS = n.wrapT = Nn, bh.uniforms.map.value = t, t.image && t.image.width && bh.uniforms.px.value.set(1 / t.image.width, 1 / t.image.height), bh.uniforms.tint.value.set(...e.tint), cl.uniforms.map.value = n, cl.uniforms.tint.value.set(...e.gtint), cl.uniforms.fogc.value.set(e.fog);
   });
 }
 function yf(i13, e) {
@@ -15305,13 +15312,25 @@ function yf(i13, e) {
   }, t;
 }
 var Kx = new Ht({ color: 395020 }), Zx = new Ht({ color: 723472 });
+var TOONV = "#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vN;varying vec2 vUv2;varying vec3 vV;\nvoid main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <defaultnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <project_vertex>\nvN=normalize(transformedNormal);vUv2=uv;vV=-mvPosition.xyz;}",
+TOONF = "uniform sampler2D map;uniform float hasMap;uniform vec3 baseCol;uniform vec3 rimCol;uniform float hue;uniform vec3 mulc;varying vec3 vN;varying vec2 vUv2;varying vec3 vV;\nvec3 hueRot(vec3 c,float a){float ca=cos(a),sa=sin(a);vec3 q=vec3(dot(c,vec3(.299,.587,.114)),dot(c,vec3(.596,-.274,-.322)),dot(c,vec3(.211,-.523,.312)));q.yz=vec2(ca*q.y-sa*q.z,sa*q.y+ca*q.z);return vec3(q.x+.956*q.y+.621*q.z,q.x-.272*q.y-.647*q.z,q.x-1.106*q.y+1.703*q.z);}\nvoid main(){\nvec3 base=hasMap>.5?texture2D(map,vUv2).rgb:baseCol;\nfloat mx=max(base.r,max(base.g,base.b)),mn=min(base.r,min(base.g,base.b));float sat=(mx-mn)/max(mx,.001);vec3 skin=vec3(.8,.5,.35);float sk=1.-smoothstep(.0,.55,length(normalize(base+.001)-normalize(skin)))*0.;float w=smoothstep(.45,.75,sat)*step(.0001,abs(hue));base=mix(base,max(hueRot(base,hue),0.)*mulc,w);\nbase=mix(vec3(dot(base,vec3(.3,.59,.11))),base,1.18);\nvec3 n=normalize(vN);vec3 v=normalize(vV);\nfloat d=dot(n,normalize(vec3(-.45,.8,.55)));\nfloat b1=smoothstep(-.12,.0,d),b2=smoothstep(.42,.5,d);\nvec3 sh=mix(vec3(.30,.33,.52),vec3(.74,.72,.80),b1);\nsh=mix(sh,vec3(1.0,.96,.92),b2);\nfloat ndv=max(dot(n,v),0.);\nfloat rim=smoothstep(.55,.72,1.-ndv)*(.35+.65*smoothstep(-.4,.5,dot(n,vec3(.7,.3,-.4))));\nfloat sp=smoothstep(.93,.95,dot(n,normalize(normalize(vec3(-.45,.8,.55))+v)))*.25;\nvec3 c=base*sh+rimCol*rim*.5+vec3(sp);c=c/(1.+.1*max(c.r,max(c.g,c.b)));\ngl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}";
+var _toonC = {};
+function toonOf(o, rimHex) {
+  var tt = window.__tt || null, key = (o && o.uuid) + "_" + rimHex + (tt ? "_" + tt.join(",") : "");
+  if (_toonC[key]) return _toonC[key];
+  var rc = new N(((rimHex >> 16) & 255) / 255, ((rimHex >> 8) & 255) / 255, (rimHex & 255) / 255);
+  rc.multiplyScalar(0.55).addScalar(0.45);
+  var m = new rn({ uniforms: { map: { value: o && o.map ? o.map : null }, hasMap: { value: o && o.map ? 1 : 0 }, baseCol: { value: o && o.color ? new N(o.color.r, o.color.g, o.color.b) : new N(.6, .6, .6) }, rimCol: { value: rc }, hue: { value: tt ? tt[0] : 0 }, mulc: { value: tt ? new N(tt[1], tt[2], tt[3]) : new N(1, 1, 1) } }, vertexShader: TOONV, fragmentShader: TOONF });
+  return _toonC[key] = m;
+}
 function Jx(i13, e, t = 0.018) {
+  var _t0 = window.__tt;
   let n = yf(e, t), s = [];
   i13.traverse((r) => {
     r.isMesh && s.push(r);
   });
   for (let r of s) {
-    r.material = Kx, r.castShadow = false, r.frustumCulled = false;
+    r.material = (window.__tt = /Head|Eyes|Jaw|Skull/.test(r.name) ? null : _t0, toonOf(r.material, e)), r.castShadow = false, r.frustumCulled = false;
     let a;
     r.isSkinnedMesh ? (a = new Xi(r.geometry, n), a.bind(r.skeleton, r.bindMatrix)) : a = new ft(r.geometry, n), a.frustumCulled = false, a.position.copy(r.position), a.quaternion.copy(r.quaternion), a.scale.copy(r.scale), a.name = r.name + "_hull", a.visible = r.visible, r.userData.hull = a, r.parent.add(a);
   }
@@ -15336,11 +15355,11 @@ var jx = 26, Js = 7.2, ta = class {
   constructor(e, t, n, s, r) {
     this.def = e, this.isPlayer = n, this.root = new kt(), this.model = $r(t.scene);
     let a = e.scale || 1;
-    this.model.scale.set(a * 0.9, a * 1.32, a * 0.9), this.pivot = new kt(), this.pivot.add(this.model), this.root.add(this.pivot), this.mixer = new zs(this.model), this.clips = {}, t.animations.forEach((l) => this.clips[l.name] = l);
+    this.model.scale.set(a * 1.0, a * 1.46, a * 1.0), this.pivot = new kt(), this.pivot.add(this.model), this.root.add(this.pivot), this.mixer = new zs(this.model), this.clips = {}, t.animations.forEach((l) => this.clips[l.name] = l);
     let o = this.model.getObjectByName("head");
-    o && o.scale.setScalar(0.6), e.show && this.model.traverse((l) => {
+    o && o.scale.set(0.5, 0.4, 0.5), e.show && this.model.traverse((l) => {
       l.isMesh && /handslot/.test(l.parent && l.parent.name || "") && (l.visible = e.show.includes(l.name));
-    }), s && this.attachProp(s, "handslot.r", 0), r && this.attachProp(r, "handslot.l", 0), Jx(this.model, n ? 2973608 : e.boss ? 10100522 : 6956592, e.boss ? 0.024 : 0.018), this.shadow = new ft(new ii(2.4, 1.2), new Ht({ map: qx, transparent: true, depthWrite: false })), this.shadow.rotation.x = -Math.PI / 2, this.shadow.position.y = 0.02, this.root.add(this.shadow), this.kit = Mh[e.kit], this.x = 0, this.y = 0, this.vx = 0, this.vy = 0, this.face = 1, this.faceAng = 0, this.hpMax = e.hp, this.hp = e.hp, this.en = 0, this.enMax = 100, this.state = "idle", this.st = 0, this.cur = null, this.combo = 0, this.comboT = 0, this.chain = 0, this.buf = null, this.bufT = 0, this.dmgMult = e.dmg || 1, this.spdMult = e.spd || 1, this.enGain = 1, this.inv = 0, this.dodgeCD = 0, this.blockT = 0, this.stun = 0, this.alt = 0, this.pops = [], this.initTrail(), this.facing(1, true), e.sprite && this.initSprite(e.sprite), e.mesh && this.initMesh(e.mesh);
+    }), s && this.attachProp(s, "handslot.r", 0), r && this.attachProp(r, "handslot.l", 0), window.__tt = e.tint || null, Jx(this.model, n ? 2973608 : e.boss ? 10100522 : 6956592, e.boss ? 0.024 : 0.018), this.shadow = new ft(new ii(2.4, 1.2), new Ht({ map: qx, transparent: true, depthWrite: false })), this.shadow.rotation.x = -Math.PI / 2, this.shadow.position.y = 0.02, this.root.add(this.shadow), this.kit = Mh[e.kit], this.x = 0, this.y = 0, this.vx = 0, this.vy = 0, this.face = 1, this.faceAng = 0, this.hpMax = e.hp, this.hp = e.hp, this.en = 0, this.enMax = 100, this.state = "idle", this.st = 0, this.cur = null, this.combo = 0, this.comboT = 0, this.chain = 0, this.buf = null, this.bufT = 0, this.dmgMult = e.dmg || 1, this.spdMult = e.spd || 1, this.enGain = 1, this.inv = 0, this.dodgeCD = 0, this.blockT = 0, this.stun = 0, this.alt = 0, this.pops = [], this.initTrail(), this.facing(1, true), e.sprite && this.initSprite(e.sprite), e.mesh && this.initMesh(e.mesh);
   }
   initSprite(u) {
     this.model.visible = false;
@@ -15507,7 +15526,7 @@ var jx = 26, Js = 7.2, ta = class {
     if (!s) return;
     let r = $r(e.scene);
     r.traverse((o) => {
-      o.isMesh && (o.material = Zx);
+      o.isMesh && (o.material = (window.__tt = null, toonOf(o.material, this.isPlayer ? 7317759 : 13650506)));
     });
     let a = new kt();
     a.add(r), s.add(a), a.traverse((o) => {
@@ -15577,8 +15596,43 @@ var jx = 26, Js = 7.2, ta = class {
     this.state = e, this.st = 0;
   }
 };
+
+var ANIM = { t: 0 };
+function animPre(f) {
+  if (!f || f.state !== "atk" || !f.move || !f.cur) return;
+  var r = f.move;
+  if (r.hits || r.proj || r.kind === "special" || !r.dur) return;
+  var u = Math.min(1, f.moveT / r.T), hF = Math.max(0.12, Math.min(0.85, r.hitAt / r.T)), pk = r.pk, dc;
+  if (u < hF) { dc = pk * 1.6 * Math.pow(Math.max(u, 0.02) / hF, 0.6) / hF; }
+  else { var x = (u - hF) / (1 - hF); dc = (1 - pk) * 1.8 * (1 - x) / (1 - hF) + 0.05; }
+  f.cur.timeScale = Math.max(0.15, Math.min(6, dc * r.dur / r.T));
+}
+function animPost(f, dt) {
+  if (!f || !f.pivot) return;
+  ANIM.t += 0;
+  var lean = 0, off = 0, sy = 1, sx = 1, tw = 0, st = f.state, tm = (k.t || performance.now() / 1000);
+  if (st === "atk" && f.move) {
+    var r = f.move, u = Math.min(1, f.moveT / r.T), hF = Math.max(0.12, Math.min(0.85, r.hitAt / r.T));
+    var heavy = r.kind === "special" || r.launch ? 1.4 : r.kind === "kick" ? 1.15 : 1;
+    if (r.hits || r.proj) { lean = 0.12 * Math.sin(Math.min(1, u * 1.2) * Math.PI); sy = 1 - 0.02 * Math.sin(u * Math.PI); }
+    else if (u < hF) { var a = u / hF; a = a * a * (3 - 2 * a); lean = -0.2 * heavy * a; sy = 1 - 0.05 * a; off = -0.1 * a; tw = -0.25 * a; }
+    else { var v = (u - hF) / (1 - hF), e = Math.pow(1 - v, 2.2); lean = 0.3 * heavy * e - 0.02 * v; sy = 1 + 0.035 * e - 0.02 * (1 - e) * 0; off = 0.2 * heavy * e; sx = 1 - 0.03 * e; tw = 0.3 * e; }
+  } else if (st === "hit") {
+    var q = Math.min(1, f.st / Math.max(0.1, f.stunT || 0.3)), e2 = Math.pow(1 - q, 1.5);
+    lean = -0.36 * e2; off = -0.18 * e2; sy = 1 - 0.04 * e2; tw = (Math.sin(f.st * 60) * 0.06) * e2;
+  } else if (st === "block") { lean = -0.08; sy = 0.97; }
+  else if (st === "dodge") { lean = 0.18 * Math.sin(Math.min(1, f.st / 0.38) * Math.PI); sy = 0.95; }
+  else if (st === "jump") { sy = f.vy > 0 ? 1.04 : 0.98; sx = f.vy > 0 ? 0.97 : 1.02; }
+  else if (st === "idle") { sy = 1 + 0.012 * Math.sin(tm * 3.2 + (f.isPlayer ? 0 : 1.7)); lean = 0.02 * Math.sin(tm * 1.6); }
+  else if (st === "walk") { sy = 1 + 0.015 * Math.abs(Math.sin(tm * 8)); lean = 0.05; }
+  var k1 = Math.min(1, dt * 28);
+  f._ln = (f._ln || 0) + (lean - (f._ln || 0)) * k1; f._of = (f._of || 0) + (off - (f._of || 0)) * k1;
+  f._sy = (f._sy || 1) + (sy - (f._sy || 1)) * k1; f._sx = (f._sx || 1) + (sx - (f._sx || 1)) * k1; f._tw = (f._tw || 0) + (tw - (f._tw || 0)) * k1;
+  f.pivot.rotation.z = -f._ln * f.face; f.pivot.rotation.y = f._tw * f.face * 0.5;
+  f.pivot.position.x = f._of * f.face; f.pivot.scale.set(f._sx, f._sy, f._sx);
+}
 function Mf(i13, e, t) {
-  let n = i13.kit, s = i13.def, r, a, o, l, c, h = 0, u = 8, d = null, f = 0, g = 0, y = 0, m = wi[s.heroKey] && wi[s.heroKey].fast || (s.kit === "dual" ? 0.85 : 1), p = wi[s.heroKey] && wi[s.heroKey].slow || 1, M = m * p;
+  let n = i13.kit, s = i13.def, r, a, o, l, c, h = 0, u = 8, d = null, f = 0, g = 0, y = 0, m = wi[s.heroKey] && wi[s.heroKey].fast || (s.kit === "dual" ? 0.85 : 1), p = wi[s.heroKey] && wi[s.heroKey].slow || 1, M = m * p * (e === "slash" ? 1.4 : e === "special" ? 1 : 1.5);
   if (e === "punch") r = i13.alt++ % 2 ? "Unarmed_Melee_Attack_Punch_B" : "Unarmed_Melee_Attack_Punch_A", a = 0.36 * M, o = 5, l = 1.55, c = 1.5, u = 7;
   else if (e === "kick") r = "Unarmed_Melee_Attack_Kick", a = 0.54 * M, o = 8, l = 1.95, c = 3.2, u = 9;
   else if (e === "slash") {
@@ -15589,8 +15643,13 @@ function Mf(i13, e, t) {
   let E = i13.clips[r];
   if (!E) return null;
   let S = $x(i13.model, E), w = d ? null : $s(S.peak * a - 0.02, a * 0.15, a * 0.85);
-  return { kind: e, clip: r, T: a, dmg: o, reach: l, knock: c, launch: h, en: u, lunge: f, proj: g, hitAt: w, hits: d ? d.map((A) => A * a) : null, speed: E.duration / a, hitsDone: 0, done: false };
+  return { pk: S.peak, dur: E.duration, kind: e, clip: r, T: a, dmg: o, reach: l, knock: c, launch: h, en: u, lunge: f, proj: g, hitAt: w, hits: d ? d.map((A) => A * a) : null, speed: E.duration / a, hitsDone: 0, done: false };
 }
+wi.Monk = { label: "MONK", model: "Barbarian", kit: "dual", show: [], tint: [1.5, 1.1, 1.0, 0.9], hp: 100, dmg: 1, spd: 1.16, reach: 0.9, blurb: "Bare fists. Fast, flowing strikes.", sp: "DRAGON RUSH", stats: [0.55, 0.85, 0.9, 0.5], fast: 0.78 };
+wi.Frostguard = { label: "FROSTGUARD", model: "Knight", kit: "sword1", show: ["1H_Sword", "Round_Shield"], tint: [3.3, 0.95, 1.05, 1.15], hp: 125, dmg: 0.95, spd: 0.98, reach: 0.95, blurb: "Ice-steel blade and round shield.", sp: "SKY CHOP", stats: [0.6, 0.5, 0.65, 0.7] };
+wi.Nightshade = { label: "NIGHTSHADE", model: "Rogue", kit: "dual", show: ["Knife", "Knife_Offhand"], tint: [2.6, 0.85, 0.8, 1.1], hp: 88, dmg: 0.9, spd: 1.2, reach: 0.9, blurb: "Violet blades. Fastest in the dark.", sp: "SHADOW STAB", stats: [0.45, 0.9, 0.95, 0.5], fast: 0.78 };
+wi.Tempest = { label: "TEMPEST", model: "Mage", kit: "staff", show: ["2H_Staff"], tint: [-0.7, 1.0, 1.05, 1.1], hp: 90, dmg: 0.95, spd: 0.95, reach: 1, blurb: "Storm staff. Long-range fireballs.", sp: "FIREBALL", stats: [0.4, 0.6, 0.6, 1.0] };
+wi.Warlord = { label: "WARLORD", model: "Barbarian", kit: "sword2", show: ["2H_Axe"], scale: 1.1, tint: [-0.5, 0.8, 0.65, 0.65], hp: 150, dmg: 1.35, spd: 0.82, reach: 1.1, blurb: "Black-iron axe. Slowest, hits like a wall.", sp: "AXE STORM", stats: [1.0, 1.0, 0.3, 0.8], slow: 1.2 };
 var NET = { on: 0, go: 0 }, k = { p: null, e: null, state: "menu", paused: false, tscale: 1, hitstop: 0, shake: 0, shakeT: 0, camX: 0, camD: 11, round: 1, pw: 0, ew: 0, lock: 0, projs: [], parts: [], pops: [], eDef: null, stageI: 0, t: 0, koT: 0, ended: false, fightDmgTaken: 0, perfect: true }, Ri = { left: 0, right: 0, jump: 0, block: 0 }, Rn = { punch: 0, kick: 0, slash: 0, special: 0, dodge: 0, jump: 0 }, It = { t: 0, mx: 0, block: 0, plan: null }, hi = new kt();
 Vn.add(hi);
 function ea(i13, e, t, n = 16767392, s = 6) {
@@ -15655,6 +15714,7 @@ function cf(i13) {
   return i13.state === "idle" || i13.state === "walk" || i13.state === "block";
 }
 function hf(i13, e) {
+  if ((i13.atkCD || 0) > 0 && e !== "special") return i13.buf = e, i13.bufT = Math.max(i13.bufT || 0, 0.2), false;
   let t = 0;
   if (e === "slash" && (t = i13.chainOK ? i13.chain % 3 : 0), e === "special") {
     if (i13.en < 50) return false;
@@ -15664,7 +15724,7 @@ function hf(i13, e) {
   return n ? (e === "slash" && (i13.chain = (t + 1) % 3), i13.move = n, i13.setState("atk"), i13.chainOK = false, i13.moveT = 0, xn.play("whoosh", 0.45), i13.play(n.clip, { once: true, speed: n.speed, fade: 0.06, restart: true }), n.lunge && (i13.vx = i13.face * n.lunge / (n.T * 0.6)), true) : false;
 }
 function ol(i13, e, t, n) {
-  if (i13.st += n, i13.comboT -= n, i13.comboT <= 0 && (i13.combo = 0), i13.inv = Math.max(0, i13.inv - n), i13.dodgeCD = Math.max(0, i13.dodgeCD - n), i13.stun = Math.max(0, i13.stun - n), i13.alive && i13.state !== "dead") {
+  if (i13.st += n, i13.comboT -= n, i13.comboT <= 0 && (i13.combo = 0), i13.inv = Math.max(0, i13.inv - n), i13.atkCD = Math.max(0, (i13.atkCD || 0) - n), i13.dodgeCD = Math.max(0, i13.dodgeCD - n), i13.stun = Math.max(0, i13.stun - n), i13.alive && i13.state !== "dead") {
     let r = e.x - i13.x;
     Math.abs(r) > 0.15 && i13.state !== "atk" && i13.state !== "dodge" && i13.facing(r > 0 ? 1 : -1);
   }
@@ -15712,11 +15772,11 @@ function ol(i13, e, t, n) {
       if (i13.vx *= Math.pow(0.02, n), r.proj) !r.done && i13.moveT >= r.T * 0.45 && (r.done = true, iv(i13, r));
       else if (r.hits) for (; r.hitsDone < r.hits.length && i13.moveT >= r.hits[r.hitsDone]; ) r.hitsDone++, xh(i13, e, r, true);
       else !r.done && i13.moveT >= r.hitAt && (r.done = true, xh(i13, e, r));
-      if (r.kind !== "special" && r.done && i13.moveT > r.hitAt + 0.06 && (i13.chainOK = true, i13.buf && i13.buf !== "jump")) {
+      if (r.kind !== "special" && r.done && i13.moveT > Math.max(r.hitAt + 0.1, r.T * 0.78) && (i13.chainOK = true, i13.buf && i13.buf !== "jump")) {
         let a = i13.buf;
         i13.buf = null, a === "dodge" ? i13.dodgeCD <= 0 && (i13.setState("dodge"), i13.inv = 0.3, i13.dodgeCD = 0.9, i13.vx = -i13.face * 7.5, i13.play("Dodge_Backward", { once: true, speed: 1.35, fade: 0.05, restart: true })) : hf(i13, a);
       }
-      i13.state === "atk" && i13.moveT >= r.T && (i13.setState("idle"), i13.vx = 0, i13.chainOK = false, i13.chain !== 0 && i13.comboT < 0 && (i13.chain = 0)), i13.state === "atk" && i13.moveT > r.T * 1 + 0.3 && (i13.chain = 0);
+      i13.state === "atk" && i13.moveT >= r.T && (i13.setState("idle"), i13.atkCD = r.kind === "special" ? 0.2 : 0.16, i13.vx = 0, i13.chainOK = false, i13.chain !== 0 && i13.comboT < 0 && (i13.chain = 0)), i13.state === "atk" && i13.moveT > r.T * 1 + 0.3 && (i13.chain = 0);
       break;
     }
     case "dodge": {
@@ -15972,7 +16032,7 @@ function Rf() {
   let i13 = ov.getDelta(), e = Math.min(i13, 0.05);
   if (!k.paused && k.p && i13 < 0.5 && (k.fpsA = (k.fpsA || 0) + i13, k.fpsN = (k.fpsN || 0) + 1, k.fpsN >= 90)) {
     let n = k.fpsA / k.fpsN;
-    k.fpsA = k.fpsN = 0, n > 1 / 38 && ss.getPixelRatio() > 0.85 && (ss.setPixelRatio(Math.max(0.8, ss.getPixelRatio() * 0.8)), Ah());
+    k.fpsA = k.fpsN = 0, n > 1 / 38 && ss.getPixelRatio() > GFX.floor + 0.02 && (ss.setPixelRatio(Math.max(GFX.floor, ss.getPixelRatio() * 0.85)), Ah());
   }
   if (k.paused) {
     gf(e);
@@ -15988,7 +16048,7 @@ function Rf() {
           break;
         }
       } else Ef(1 / 60);
-      k.p.mixer.update(1 / 60), k.e.mixer.update(1 / 60), yh -= 1 / 60;
+      animPre(k.p), animPre(k.e), k.p.mixer.update(1 / 60), k.e.mixer.update(1 / 60), animPost(k.p, 1 / 60), animPost(k.e, 1 / 60), yh -= 1 / 60;
     }
     lv();
   }
@@ -16588,7 +16648,7 @@ window.__Ri = Ri;
 window.__Rn = Rn;
 ;
 (function() {
-  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 11), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
+  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 12), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
   function idb() {
     return new Promise(function(res, rej) {
       var r = indexedDB.open("dusk", 1);
