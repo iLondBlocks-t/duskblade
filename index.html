@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duskblade: Silhouette Duels</title>
+<meta name="description" content="Duskblade is a 3D silhouette fighting game for Android. Chain combos, parry on the beat, climb the ladder.">
+<meta name="theme-color" content="#0b0a12">
+<meta property="og:title" content="Duskblade: Silhouette Duels">
+<meta property="og:description" content="Chain combos. Parry on the beat. Climb the ladder at dusk.">
+<meta property="og:image" content="assets/poster.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<div class="grain"></div>
+<header class="nav" id="nav">
+  <a class="logo" href="#top">DUSK<span>BLADE</span></a>
+  <nav>
+    <a href="#trailer">Trailer</a>
+    <a href="#combat">Combat</a>
+    <a href="#ladder">Ladder</a>
+    <a href="#download">Download</a>
+  </nav>
+  <div class="auth" id="auth">
+    <button class="btn ghost sm" id="openLogin">Sign in</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <video class="hero-bg" src="assets/trailer.mp4" poster="assets/poster.jpg" autoplay muted loop playsinline></video>
+    <div class="hero-fade"></div>
+    <div class="sun"></div>
+    <img class="hero-fighter" src="assets/shade.png" alt="The Shade, a neon-edged armored fighter">
+    <div class="hero-copy">
+      <p class="eyebrow">Silhouette Duels &middot; Android</p>
+      <h1>DUSK<span>BLADE</span></h1>
+      <p class="lede">Two shadows. One red horizon. Chain your strikes, parry on the beat, and cut your way up the ladder.</p>
+      <div class="cta">
+        <a class="btn primary" href="#download">Get the game</a>
+        <a class="btn ghost" href="#trailer">Watch gameplay</a>
+      </div>
+    </div>
+    <a class="scroll" href="#trailer" aria-label="Scroll">&#8595;</a>
+  </section>
+
+  <section class="strip">
+    <div><b>3D</b><span>silhouette fighters</span></div>
+    <div><b>10</b><span>ladder duels</span></div>
+    <div><b>Best of 3</b><span>rounds</span></div>
+    <div><b>Free</b><span>no ads planned</span></div>
+  </section>
+
+  <section class="sec" id="trailer">
+    <div class="head"><p class="eyebrow">Gameplay</p><h2>See a duel in motion</h2></div>
+    <div class="player" id="player">
+      <video id="clip" src="assets/trailer.mp4" poster="assets/poster.jpg" playsinline loop></video>
+      <button class="play" id="playBtn" aria-label="Play clip"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <div class="player-tag">Captured in-game &middot; 10s</div>
+    </div>
+  </section>
+
+  <section class="sec split" id="combat">
+    <div class="copy">
+      <p class="eyebrow">Combat</p>
+      <h2>Fast to learn.<br>Hard to read.</h2>
+      <ul class="feat">
+        <li><i>01</i><div><h3>Chain combos</h3><p>Mix punch, kick and weapon strikes into strings that bend around your opponent's guard.</p></div></li>
+        <li><i>02</i><div><h3>Parry on the beat</h3><p>Block just before a hit lands and the duel flips. Miss it and you pay.</p></div></li>
+        <li><i>03</i><div><h3>Dodge and special</h3><p>Slip away with a dash, build your meter by fighting, then release your special.</p></div></li>
+      </ul>
+    </div>
+    <figure class="shot tilt"><img src="assets/gameplay.png" alt="Round 1 gameplay screenshot" loading="lazy"><figcaption>Round 1: Knight vs Grave Minion</figcaption></figure>
+  </section>
+
+  <section class="sec split rev" id="ladder">
+    <figure class="shot tilt"><img src="assets/ladder.png" alt="The Ladder screen" loading="lazy"><figcaption>The Ladder: ten duels, boss every fourth</figcaption></figure>
+    <div class="copy">
+      <p class="eyebrow">Progression</p>
+      <h2>Climb the Ladder</h2>
+      <p class="body">Ten duels, each best of three. Star fights are bosses. Earn coins, unlock fighters and spend them on upgrades between matches.</p>
+      <div class="menushot"><img src="assets/menu.png" alt="Main menu" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="sec roster">
+    <div class="head"><p class="eyebrow">Fighters</p><h2>Meet the Shade</h2></div>
+    <div class="rcard">
+      <img src="assets/shade.png" alt="The Shade">
+      <div>
+        <h3>The Shade</h3>
+        <p>Armor edged in cold neon. Quiet, patient, lethal at close range. More fighters are on the way.</p>
+        <div class="bars">
+          <label>Power<span><em style="--w:78%"></em></span></label>
+          <label>Speed<span><em style="--w:86%"></em></span></label>
+          <label>Guard<span><em style="--w:64%"></em></span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec dl" id="download">
+    <div class="head"><p class="eyebrow">Download</p><h2>Take it with you</h2></div>
+    <div class="dlbox">
+      <div>
+        <h3>Duskblade for Android</h3>
+        <p id="dlNote">The APK is not published yet. This button turns on as soon as the first release is uploaded.</p>
+        <ol class="steps"><li>Download the APK.</li><li>Open it and allow installs from your browser if asked.</li><li>Install and fight.</li></ol>
+      </div>
+      <div class="dlbtns">
+        <a class="btn primary big disabled" id="dlBtn" href="#download" aria-disabled="true">Coming soon</a>
+        <a class="btn ghost" id="relBtn" href="https://github.com/iLondBlocks-t/duskblade/releases">Releases on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="logo">DUSK<span>BLADE</span></div>
+  <p>Silhouette Duels. Made with AI and stubbornness.</p>
+  <a href="https://github.com/iLondBlocks-t/duskblade">Source on GitHub</a>
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <button class="x" id="closeLogin" aria-label="Close">&times;</button>
+    <h3 id="mt">Join the duel</h3>
+    <p>Sign in with Google to save your name for the leaderboard and get release news.</p>
+    <div id="gbtn"></div>
+    <p class="warn" id="gwarn" hidden>Google sign-in is built in but not switched on yet: the site owner has not added a Google client ID.</p>
+    <p class="fine">We only read your name, email and photo from Google. Nothing is sent to a server.</p>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
