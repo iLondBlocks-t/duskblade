@@ -16163,6 +16163,7 @@ three/build/three.module.js:
     NET.lo = 0;
     NET.sums = {};
     NET.rtt = [];
+    NET.pg = 0;
     NET.ia = E;
     NET.ib = E;
   }
@@ -16249,6 +16250,8 @@ three/build/three.module.js:
       if (m.t === "i") {
         (NET.me ? NET.hin : NET.gin)[m.n] = { mx: m.v[0], jump: m.v[1], block: m.v[2], punch: m.v[3], kick: m.v[4], slash: m.v[5], special: m.v[6], dodge: m.v[7] };
       } else if (m.t === "ready" && !NET.me) {
+        if (NET.pg || NET.on) return;
+        NET.pg = 1;
         NET.gh = m.hero;
         ping(0);
       } else if (m.t === "ping") {
@@ -16271,6 +16274,14 @@ three/build/three.module.js:
         }
       }
     });
+    if (NET.me) {
+      var rt = 0, rdy = function() {
+        if (NET.on || rt++ > 40 || NET.conn !== c) return;
+        send({ t: "ready", hero: wi[Je.hero] ? Je.hero : "Knight" });
+        setTimeout(rdy, 1e3);
+      };
+      rdy();
+    }
     c.on("close", function() {
       if (NET.on) {
         hl("OPPONENT LEFT", 2);
