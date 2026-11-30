@@ -16588,7 +16588,7 @@ window.__Ri = Ri;
 window.__Rn = Rn;
 ;
 (function() {
-  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 10), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
+  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 11), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
   function idb() {
     return new Promise(function(res, rej) {
       var r = indexedDB.open("dusk", 1);
@@ -16855,4 +16855,258 @@ window.__Rn = Rn;
   window.addEventListener("resize", size);
   draw(0);
   requestAnimationFrame(loop);
+})();
+;
+(function() {
+  var $ = function(i) { return document.getElementById(i); };
+  /* ---- new locations, appended after the existing ones so old stage indexes stay valid ---- */
+  var NEW = [
+    { n: "SUNSET RAMPART", img: "belfast_sunset_a", ground: "cobblestone_floor_04", tint: [1, 0.84, 0.74], gtint: [0.42, 0.32, 0.28], fog: 0x4a3028 },
+    { n: "DUSK CANYON", img: "qwantani_dusk_2_a", ground: "dirt_floor", tint: [1, 0.8, 0.75], gtint: [0.4, 0.28, 0.22], fog: 0x4a2e30 },
+    { n: "MOONLIT CLOISTER", img: "rogland_moonlit_night_b", ground: "cobblestone_floor_04", tint: [0.6, 0.72, 1], gtint: [0.22, 0.26, 0.38], fog: 0x142038 },
+    { n: "FROSTWOOD", img: "dark_autumn_forest_a", ground: "rocky_terrain_02", tint: [0.62, 0.78, 1.05], gtint: [0.42, 0.5, 0.6], fog: 0x384c68 },
+    { n: "MIRE GATE", img: "belfast_hd", ground: "brown_mud_leaves_01", tint: [0.7, 1, 0.78], gtint: [0.2, 0.3, 0.2], fog: 0x1c3a26 },
+    { n: "EMBER WASTES", img: "sundowner_hd", ground: "rocky_terrain_02", tint: [1.2, 0.62, 0.42], gtint: [0.46, 0.2, 0.12], fog: 0x5a1c0e },
+    { n: "GILDED HALL", img: "shanghai_bund_a", ground: "cobblestone_floor_04", tint: [1.15, 0.95, 0.6], gtint: [0.45, 0.36, 0.18], fog: 0x4a3a1a },
+    { n: "SUNKEN TEMPLE", img: "qwantani_hd", ground: "rocky_terrain_02", tint: [0.6, 0.95, 1], gtint: [0.2, 0.36, 0.4], fog: 0x143c44 },
+    { n: "VOID SANCTUM", img: "rogland_moonlit_night_a", ground: "cobblestone_floor_04", tint: [0.85, 0.5, 1], gtint: [0.3, 0.18, 0.4], fog: 0x24103a },
+    { n: "STORM BASTION", img: "sundowner_overlook_a", ground: "rocky_terrain_02", tint: [0.66, 0.7, 0.82], gtint: [0.3, 0.32, 0.38], fog: 0x2c3240 },
+    { n: "BLOOD KEEP", img: "belfast_sunset_a", ground: "dirt_floor", tint: [1, 0.5, 0.46], gtint: [0.4, 0.16, 0.14], fog: 0x4a1414 },
+    { n: "THE DUSK THRONE", img: "rogland_moonlit_night_b", ground: "cobblestone_floor_04", tint: [0.9, 0.55, 1], gtint: [0.26, 0.14, 0.34], fog: 0x1c0c2c }
+  ];
+  var NAMES = ["ASHEN GATE", "CLIFFSIDE RUINS", "VIOLET MARSH", "MOONLIT PLATEAU", "NEON HARBOR", "CRIMSON DUNES", "AUTUMN WOOD"];
+  var S0 = Sh.length;
+  NEW.forEach(function(s) { NAMES.push(s.n); Sh.push({ img: s.img, ground: s.ground, tint: s.tint, gtint: s.gtint, fog: s.fog }); });
+  var IMGS = {};
+  Sh.forEach(function(s, i) { IMGS[i] = s.img; });
+  var ST = function(n) { return S0 + n; };
+  /* ---- campaign data ---- */
+  function en(name, model, kit, o) {
+    var d = { name: name, model: model, kit: kit };
+    for (var k2 in o) d[k2] = o[k2];
+    return d;
+  }
+  var SEASONS = [
+    {
+      id: 1, name: "THE FALLEN ROAD", acc: "#ffb347", thumb: "rogland_moonlit_night_a", tag: "Every duelist starts on the road.",
+      duels: [
+        { st: ST(0), mus: 0, en: en("GRAVE MINION", "Skeleton_Minion", "sword1", { weapon: "Skeleton_Blade", lvl: 0, hp: 70, dmg: 0.6, spd: 0.85 }) },
+        { st: 0, mus: 1, en: en("BONE RUNNER", "Skeleton_Rogue", "dual", { weapon: "Skeleton_Blade", lvl: 1, hp: 85, dmg: 0.7, spd: 1 }) },
+        { st: ST(1), mus: 2, en: en("HOODED THIEF", "Rogue_Hooded", "dual", { show: ["Knife", "Knife_Offhand"], lvl: 2, hp: 95, dmg: 0.8, spd: 1.05 }) },
+        { st: 2, mus: 3, en: en("ASH WITCH", "Mage", "staff", { show: ["2H_Staff"], lvl: 3, hp: 105, dmg: 0.95, spd: 1 }) },
+        { st: 1, mus: 4, en: en("GRAVE KNIGHT", "Knight", "sword2", { show: ["2H_Sword"], lvl: 4, hp: 135, dmg: 1.05, spd: 1 }) },
+        { st: 3, mus: 5, en: en("THE WARDEN", "Skeleton_Warrior", "sword1", { weapon: "Skeleton_Blade", shield: "Skeleton_Shield_Small_A", lvl: 5, hp: 190, dmg: 1.1, spd: 0.98, boss: 1, scale: 1.15 }) }
+      ]
+    },
+    { id: 2, name: "THE FROZEN CROWN", acc: "#7fd6ff", thumb: "dark_autumn_forest_a", tag: "Coming soon.", locked: true, duels: [] },
+    {
+      id: 3, name: "THE EMBER WASTES", acc: "#ff6a3d", thumb: "sundowner_hd", req: 1, locked: true, lockText: "LOCKED", tag: "Ash, fire and old grudges.",
+      duels: [
+        { st: ST(10), mus: 1, en: en("RUST BANDIT", "Rogue_Hooded", "dual", { show: ["Knife", "Knife_Offhand"], lvl: 5, hp: 115, dmg: 1, spd: 1.12 }) },
+        { st: ST(5), mus: 2, en: en("CINDER MAGE", "Skeleton_Mage", "staff", { weapon: "Skeleton_Staff", lvl: 6, hp: 120, dmg: 1.1, spd: 1.05 }) },
+        { st: ST(9), mus: 3, en: en("IRON BULWARK", "Skeleton_Warrior", "sword1", { weapon: "Skeleton_Blade", shield: "Skeleton_Shield_Large_A", lvl: 6, hp: 175, dmg: 1.05, spd: 0.97 }) },
+        { st: ST(2), mus: 4, en: en("TWIN FANG", "Barbarian", "dual", { show: ["1H_Axe", "1H_Axe_Offhand"], lvl: 7, hp: 145, dmg: 1.12, spd: 1.15 }) },
+        { st: 4, mus: 0, en: en("WRAITH BLADE", "Rogue", "dual", { show: ["Knife", "Knife_Offhand"], lvl: 8, hp: 155, dmg: 1.15, spd: 1.25 }) },
+        { st: ST(8), mus: 5, en: en("THE CINDER KING", "Barbarian", "sword2", { show: ["2H_Axe"], lvl: 8, hp: 290, dmg: 1.3, spd: 1, boss: 1, scale: 1.22 }) }
+      ]
+    },
+    {
+      id: 4, name: "THE DUSK THRONE", acc: "#c58bff", thumb: "rogland_moonlit_night_b", req: 3, locked: true, lockText: "LOCKED", tag: "The last climb.",
+      duels: [
+        { st: ST(6), mus: 2, en: en("VOID KNIGHT", "Knight", "sword2", { show: ["2H_Sword"], lvl: 7, hp: 165, dmg: 1.15, spd: 1.02 }) },
+        { st: ST(7), mus: 3, en: en("TIDE WITCH", "Mage", "staff", { show: ["2H_Staff"], lvl: 8, hp: 140, dmg: 1.2, spd: 1.05 }) },
+        { st: ST(4), mus: 4, en: en("MIRE REAVER", "Skeleton_Warrior", "sword1", { weapon: "Skeleton_Axe", shield: "Skeleton_Shield_Small_B", lvl: 8, hp: 210, dmg: 1.2, spd: 1 }) },
+        { st: ST(3), mus: 1, en: en("FROST ASSASSIN", "Rogue_Hooded", "dual", { show: ["Knife", "Knife_Offhand"], lvl: 9, hp: 165, dmg: 1.22, spd: 1.3 }) },
+        { st: 6, mus: 0, en: en("DUSK PALADIN", "Knight", "sword1", { show: ["1H_Sword", "Spike_Shield"], lvl: 9, hp: 240, dmg: 1.25, spd: 1.05 }) },
+        { st: ST(11), mus: 5, en: en("THE DUSK TYRANT", "Skeleton_Warrior", "sword1", { weapon: "Skeleton_Axe", shield: "Skeleton_Shield_Large_A", lvl: 10, hp: 360, dmg: 1.4, spd: 1.06, boss: 1, scale: 1.26 }) }
+      ]
+    }
+  ];
+  var CAMP = { s: null, sel: 0, active: 0, duel: 0, next: 0, screen: null };
+  window.__camp = { SEASONS: SEASONS, CAMP: CAMP, NAMES: NAMES };
+  if (!Je.camp) Je.camp = {};
+  function P(id) { return Je.camp[id] | 0; }
+  function sById(id) { for (var i = 0; i < SEASONS.length; i++) if (SEASONS[i].id === id) return SEASONS[i]; }
+  function status(s) {
+    if (s.locked) return "soon";
+    if (s.req && P(s.req) < sById(s.req).duels.length) return "lock";
+    return P(s.id) >= s.duels.length ? "done" : "open";
+  }
+  /* ---- styles + screens ---- */
+  var css = document.createElement("style");
+  css.textContent = [
+    "#s-camp,#s-season{gap:10px}",
+    ".ctitle{font:900 clamp(20px,5.2vh,34px) system-ui;letter-spacing:6px;margin:0;background:linear-gradient(#fff,#ffd9a0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}",
+    ".csub{font:700 clamp(10px,2.2vh,13px) system-ui;letter-spacing:4px;color:#aab2e8;margin-top:-4px}",
+    "#seasons{gap:clamp(8px,1.6vw,16px);flex-wrap:nowrap}",
+    ".sc{position:relative;width:clamp(120px,21vw,190px);height:clamp(150px,52vh,250px);border-radius:16px;border:2px solid var(--a);box-shadow:0 0 22px color-mix(in srgb,var(--a) 45%,transparent),inset 0 0 40px rgba(0,0,0,.5);background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:10px 8px 12px;gap:6px;text-align:center;overflow:hidden;cursor:pointer;box-sizing:border-box}",
+    ".sc:active{transform:scale(.97)}",
+    ".sc small{font:800 clamp(10px,2.2vh,13px) system-ui;letter-spacing:4px;color:var(--a)}",
+    ".sc h3{margin:0;font:900 clamp(13px,3.4vh,20px)/1.1 system-ui;letter-spacing:2px;text-shadow:0 2px 6px #000}",
+    ".sc .pp{display:flex;gap:4px;align-items:center}.sc .pp i{width:9px;height:9px;border-radius:50%;border:1.5px solid #fff9;display:block}.sc .pp i.on{background:var(--a);border-color:var(--a)}.sc .pp i.bs{width:12px;height:12px;border-radius:2px;transform:rotate(45deg)}",
+    ".sc .st{font:800 clamp(9px,2vh,12px) system-ui;letter-spacing:2px;opacity:.9;min-height:1.2em}",
+    ".sc.soon,.sc.lock{filter:grayscale(.85) brightness(.75);border-color:#666;box-shadow:none}",
+    ".sc.soon{cursor:default}.sc.soon .st{color:#ffd257;opacity:1}",
+    ".sc .lk{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);width:clamp(34px,9vh,54px);height:clamp(34px,9vh,54px);filter:drop-shadow(0 2px 6px #000)}",
+    ".sc .tg{position:absolute;top:8px;right:8px;font:900 9px system-ui;letter-spacing:1px;padding:3px 6px;border-radius:6px;background:var(--a);color:#000}",
+    "#smap{position:relative;display:flex;gap:clamp(6px,1.4vw,14px);align-items:center;justify-content:center;flex-wrap:nowrap;max-width:98vw;padding:6px 0}",
+    "#smap:before{content:'';position:absolute;left:4%;right:4%;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 10px,transparent 10px 18px);opacity:.5}",
+    ".nd{position:relative;z-index:1;width:clamp(84px,12.6vw,118px);height:clamp(96px,32vh,150px);border-radius:14px;border:2px solid rgba(255,255,255,.45);background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:1px;padding:6px 4px;box-sizing:border-box;text-align:center;overflow:hidden;cursor:pointer}",
+    ".nd b{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;background:#000a;border:2px solid #fff;font:900 12px/18px system-ui;text-align:center}",
+    ".nd .nm{font:900 clamp(9px,2.2vh,12px)/1.1 system-ui;letter-spacing:1px;text-shadow:0 1px 4px #000}",
+    ".nd .lc{font:700 clamp(7px,1.7vh,9px) system-ui;letter-spacing:1px;opacity:.8}",
+    ".nd.done{border-color:#4fd18b}.nd.cur{border-color:#ffd257;box-shadow:0 0 22px rgba(255,210,87,.8);animation:ndp 1.4s ease-in-out infinite}.nd.lk{filter:grayscale(1) brightness(.5);cursor:default}",
+    ".nd.sel{outline:3px solid #fff;outline-offset:2px}",
+    ".nd.boss{width:clamp(100px,15vw,138px);height:clamp(112px,37vh,170px);border-color:#ff5a47}.nd.boss.lk{border-color:#733}.nd.boss b{background:#c4281d;border-color:#ffb4aa}",
+    ".nd .bt{position:absolute;top:6px;right:6px;font:900 9px system-ui;letter-spacing:1px;padding:2px 5px;border-radius:5px;background:#c4281d;color:#fff}",
+    ".nd .ck{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#2e8b57;display:none}.nd.done .ck{display:block}.nd.done .bt{display:none}",
+    ".nd .ck:after{content:'';position:absolute;left:7px;top:3px;width:5px;height:10px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}",
+    "@keyframes ndp{50%{box-shadow:0 0 34px rgba(255,210,87,1)}}",
+    "#sinfo{font:800 clamp(12px,3vh,18px) system-ui;letter-spacing:3px;min-height:1.3em}#sinfo2{font:600 clamp(10px,2.2vh,13px) system-ui;letter-spacing:2px;color:#cfd4ff;margin-top:-6px}",
+    "#csplash{position:fixed;left:0;right:0;top:15%;text-align:center;z-index:6;pointer-events:none;opacity:0;transform:scale(1.25);transition:opacity .35s,transform .35s}#csplash.on{opacity:1;transform:scale(1)}",
+    "#csplash .a{font:800 clamp(11px,2.6vh,15px) system-ui;letter-spacing:6px;color:#ffd9a0;text-shadow:0 2px 8px #000}#csplash .b{font:900 clamp(24px,8vh,52px) system-ui;letter-spacing:6px;text-shadow:0 3px 16px #000,0 0 28px rgba(255,120,60,.7)}#csplash.boss .b{color:#ff5a47}#csplash .c{font:700 clamp(10px,2.4vh,14px) system-ui;letter-spacing:4px;opacity:.85;text-shadow:0 2px 6px #000}",
+    "#b-map{display:none}"
+  ].join("\n");
+  document.head.appendChild(css);
+  var LOCK = '<svg class="lk" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" fill="#0008"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var wrap = document.createElement("div");
+  wrap.innerHTML = '<div class="screen" id="s-camp"><h2 class="ctitle">STORY MODE</h2><div class="csub">CHOOSE YOUR SEASON</div><div class="row" id="seasons"></div><button class="btn sm" id="b-campback">BACK</button></div>' +
+    '<div class="screen" id="s-season"><h2 class="ctitle" id="sname"></h2><div class="csub" id="stag"></div><div id="smap"></div><div id="sinfo"></div><div id="sinfo2"></div><div class="row" style="gap:12px"><button class="btn red" id="b-sgo">START DUEL</button><button class="btn sm" id="b-seaback">BACK</button></div></div>' +
+    '<div id="csplash"><div class="a"></div><div class="b"></div><div class="c"></div></div>';
+  while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
+  var mapBtn = document.createElement("button");
+  mapBtn.className = "btn sm"; mapBtn.id = "b-map"; mapBtn.textContent = "SEASON MAP";
+  var bm = $("b-menu");
+  bm.parentNode.insertBefore(mapBtn, bm);
+  if (typeof cv !== "undefined") { cv.push("s-camp"); cv.push("s-season"); }
+  /* keep campaign screens on top of the title showcase + show coins */
+  var _Cn = Cn;
+  Cn = function(i) {
+    if (i === "s-title" && CAMP.screen && k.state === "showcase") i = CAMP.screen;
+    _Cn(i);
+    if (i !== "s-result") $("b-map").style.display = "none";
+    if (i === "s-camp" || i === "s-season") $("coins").style.display = "block";
+  };
+  function bg(img) { return "linear-gradient(180deg,rgba(5,6,14,.1),rgba(5,6,14,.88)),url(assets/bg/" + img + ".jpg)"; }
+  function renderCamp() {
+    var box = $("seasons"), h = "";
+    SEASONS.forEach(function(s) {
+      var st = status(s), n = s.duels ? s.duels.length : 6, p = s.duels ? P(s.id) : 0, pips = "";
+      for (var i = 0; i < n; i++) pips += '<i class="' + (i < p ? "on " : "") + (i === n - 1 ? "bs" : "") + '"></i>';
+      var line = st === "soon" ? (s.lockText || "COMING SOON") : st === "lock" ? "FINISH SEASON " + s.req : st === "done" ? "COMPLETE" : p + " / " + n + " DUELS";
+      h += '<div class="sc ' + st + '" data-s="' + s.id + '" style="--a:' + s.acc + ';background-image:' + bg(s.thumb) + '">' +
+        (st === "soon" || st === "lock" ? LOCK : "") + (st === "done" ? '<span class="tg">CLEARED</span>' : "") +
+        "<small>SEASON " + s.id + "</small><h3>" + s.name + "</h3>" + (st === "soon" ? '<div class="pp"></div>' : '<div class="pp">' + pips + "</div>") + '<div class="st">' + line + "</div></div>";
+    });
+    box.innerHTML = h;
+    Array.prototype.forEach.call(box.children, function(el) {
+      el.onclick = function() {
+        var s = sById(+el.getAttribute("data-s")), st = status(s);
+        if (st === "soon" || st === "lock") {
+          el.animate([{ transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 220 });
+          return;
+        }
+        openSeason(s);
+      };
+    });
+  }
+  function openCamp() { renderCamp(); CAMP.screen = "s-camp"; Cn("s-camp"); }
+  function openSeason(s) {
+    if (s) { CAMP.s = s; CAMP.sel = Math.min(P(s.id), s.duels.length - 1); }
+    s = CAMP.s;
+    var p = P(s.id), h = "";
+    $("sname").textContent = "SEASON " + s.id + "  \u00B7  " + s.name;
+    $("stag").textContent = s.tag.toUpperCase();
+    s.duels.forEach(function(d, i) {
+      var cls = i < p ? "done" : i === p ? "cur" : "lk";
+      h += '<div class="nd ' + cls + (d.en.boss ? " boss" : "") + (i === CAMP.sel ? " sel" : "") + '" data-i="' + i + '" style="background-image:' + bg(IMGS[d.st]) + '"><b>' + (i + 1) + "</b>" +
+        (d.en.boss ? '<span class="bt">BOSS</span>' : "") + '<span class="ck"></span><span class="nm">' + (i <= p ? d.en.name : "???") + '</span><span class="lc">' + NAMES[d.st] + "</span></div>";
+    });
+    $("smap").innerHTML = h;
+    Array.prototype.forEach.call($("smap").children, function(el) {
+      el.onclick = function() {
+        var i = +el.getAttribute("data-i");
+        if (i > P(CAMP.s.id)) return;
+        CAMP.sel = i; openSeason();
+      };
+    });
+    var d = s.duels[CAMP.sel], done = CAMP.sel < p;
+    $("sinfo").textContent = (d.en.boss ? "BOSS: " : "DUEL " + (CAMP.sel + 1) + ": ") + d.en.name;
+    $("sinfo2").textContent = NAMES[d.st] + "  \u00B7  " + (d.en.boss ? "BOSS DUEL" : "BEST OF 3") + (done ? "  \u00B7  REPLAY" : "");
+    $("b-sgo").textContent = done ? "REPLAY DUEL" : d.en.boss ? "FACE THE BOSS" : "START DUEL";
+    CAMP.screen = "s-season"; Cn("s-season");
+  }
+  function splash(s, d, i) {
+    var el = $("csplash"), b = d.en.boss;
+    el.className = b ? "boss" : "";
+    el.children[0].textContent = b ? "SEASON " + s.id + "  \u00B7  FINAL DUEL" : "SEASON " + s.id + "  \u00B7  DUEL " + (i + 1) + " / " + (s.duels.length - 1);
+    el.children[1].textContent = b ? "BOSS: " + d.en.name : d.en.name;
+    el.children[2].textContent = NAMES[d.st];
+    void el.offsetWidth; el.className += " on";
+    clearTimeout(splash.t); splash.t = setTimeout(function() { el.classList.remove("on"); }, 2300);
+  }
+  function startDuel() {
+    var s = CAMP.s, i = CAMP.sel, d = s.duels[i], def = {};
+    for (var q in d.en) def[q] = d.en[q];
+    def.bg = d.st;
+    CAMP.active = 1; CAMP.duel = i; CAMP.screen = null;
+    Cn(null);
+    $("load").style.display = "flex"; $("ltxt").textContent = "Preparing duel\u2026"; $("lbar").style.width = "60%";
+    wh(wi[Je.hero] ? Je.hero : "Knight", def, d.st).then(function() {
+      $("load").style.display = "none"; $("hud").style.display = "block";
+      Ie("nm2").textContent = (def.boss ? "\u2605 " : "") + def.name;
+      xn.music(d.mus); splash(s, d, i);
+    }).catch(function(e) {
+      console.error(e); $("ltxt").textContent = "Load failed: " + e.message;
+      setTimeout(function() { $("load").style.display = "none"; CAMP.active = 0; openSeason(); }, 1500);
+    });
+  }
+  /* ---- fight result ---- */
+  var _Df = Df;
+  Df = function(win) {
+    if (NET.on || !CAMP.active) return _Df(win);
+    var s = CAMP.s, i = CAMP.duel, d = s.duels[i], first = i >= P(s.id), n = s.duels.length, coins = 0, msg = "", title = win ? "VICTORY" : "DEFEATED", nextLabel = "REMATCH", full = 0;
+    CAMP.next = i;
+    if (win) {
+      Je.wins++;
+      if (first) {
+        coins = 40 + 18 * (i + (s.id - 1) * 2) + (d.en.boss ? 60 : 0) + (k.perfect ? 40 : 0);
+        Je.camp[s.id] = i + 1;
+        if (i + 1 >= n) {
+          full = 1; coins += 250; title = "SEASON COMPLETE";
+          msg = "SEASON " + s.id + " CLEARED<br>";
+          for (var j = 0; j < SEASONS.length; j++) if (SEASONS[j].req === s.id && !SEASONS[j].locked) msg += "SEASON " + SEASONS[j].id + " UNLOCKED<br>";
+        }
+      } else coins = 20;
+      Je.coins += coins;
+      msg += "+" + coins + " coins" + (first && k.perfect ? " (flawless bonus!)" : "");
+      if (first && i + 1 < n) { CAMP.next = i + 1; nextLabel = "NEXT DUEL"; }
+      else { CAMP.next = -1; nextLabel = "SEASON MAP"; }
+    } else { coins = 12; Je.coins += coins; msg = "+" + coins + " coins for trying<br>Tip: block, parry and use specials."; }
+    fl();
+    setTimeout(function() { hl(win ? "VICTORY" : "DEFEATED", 1.6); }, 100);
+    setTimeout(function() {
+      Ie("rtitle").textContent = title;
+      Ie("rinfo").innerHTML = msg + "<br>Coins: " + Je.coins;
+      Ie("hud").style.display = "none"; Cn("s-result");
+      Ie("b-next").textContent = nextLabel; $("b-map").style.display = CAMP.next < 0 ? "none" : "block";
+    }, 1800);
+  };
+  /* ---- wiring ---- */
+  $("b-fight").lastChild.textContent = "STORY MODE";
+  $("b-fight").onclick = openCamp;
+  $("b-campback").onclick = function() { CAMP.screen = null; Cn("s-title"); };
+  $("b-seaback").onclick = openCamp;
+  $("b-sgo").onclick = startDuel;
+  $("b-next").onclick = function() {
+    if (!CAMP.active) { Rh(); Ch(); return; }
+    if (CAMP.next < 0) { Rh(); Pf(); openSeason(); return; }
+    CAMP.sel = CAMP.next; Rh(); startDuel();
+  };
+  $("b-map").onclick = function() { $("b-map").style.display = "none"; Pf(); openSeason(); };
+  var _bm = $("b-menu").onclick;
+  $("b-menu").onclick = function() { CAMP.active = 0; CAMP.screen = null; $("b-map").style.display = "none"; _bm && _bm(); };
+  var _q = $("b-quit") && $("b-quit").onclick;
+  if ($("b-quit")) $("b-quit").onclick = function() { CAMP.active = 0; CAMP.screen = null; _q && _q(); };
+  window.__campOpen = openCamp;
 })();
