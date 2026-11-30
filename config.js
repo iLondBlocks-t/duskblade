@@ -5,6 +5,6 @@ window.DUSKBLADE_CONFIG = {
   // and add this site's origin under "Authorized JavaScript origins".
   GOOGLE_CLIENT_ID: "",
   // Direct APK link. Upload the APK as a GitHub Release asset, then paste its URL here.
-  APK_URL: "",
+  APK_URL: "https://github.com/iLondBlocks-t/duskblade/releases/download/v3/Duskblade-v3.apk",
   RELEASES_URL: "https://github.com/iLondBlocks-t/duskblade/releases"
 };
