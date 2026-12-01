@@ -15325,6 +15325,11 @@ function toonOf(o, rimHex) {
 }
 function Jx(i13, e, t = 0.018) {
   var _t0 = window.__tt;
+  try {
+    var __mn = Infinity, __mx = -Infinity;
+    i13.traverse((r) => { if (r.isMesh && r.geometry) { var ps = r.geometry.getAttribute("position"); if (ps) for (var i2 = 0; i2 < ps.count; i2 += 5) { var y = ps.getY(i2); if (y < __mn) __mn = y; if (y > __mx) __mx = y; } } });
+    if (isFinite(__mn) && __mx - __mn > 1e-6) t *= (__mx - __mn) / 3.4;
+  } catch (e2) {}
   let n = yf(e, t), s = [];
   i13.traverse((r) => {
     r.isMesh && s.push(r);
@@ -15332,7 +15337,7 @@ function Jx(i13, e, t = 0.018) {
   for (let r of s) {
     r.material = (window.__tt = /Head|Eyes|Jaw|Skull/.test(r.name) ? null : _t0, toonOf(r.material, e)), r.castShadow = false, r.frustumCulled = false;
     let a;
-    r.isSkinnedMesh ? (a = new Xi(r.geometry, n), a.bind(r.skeleton, r.bindMatrix)) : a = new ft(r.geometry, n), a.frustumCulled = false, a.position.copy(r.position), a.quaternion.copy(r.quaternion), a.scale.copy(r.scale), a.name = r.name + "_hull", a.visible = r.visible, r.userData.hull = a, r.parent.add(a);
+    r.isSkinnedMesh ? (a = new Xi(r.geometry, n), a.bind(r.skeleton, r.bindMatrix), a.bindMatrixInverse.copy(r.bindMatrixInverse), a.bindMode = r.bindMode) : a = new ft(r.geometry, n), a.frustumCulled = false, a.position.copy(r.position), a.quaternion.copy(r.quaternion), a.scale.copy(r.scale), a.name = r.name + "_hull", a.visible = r.visible, r.userData.hull = a, r.parent.add(a);
   }
 }
 var _h = {};
@@ -15688,12 +15693,19 @@ function samUpdate(f, tm) {
     e.gl.position.set(x, y, 0.35); e.gl.scale.setScalar(pu); e.gl2.position.set(x, y, 0.3); e.gl2.scale.setScalar(pu * (1 + 0.06 * Math.sin(tm * 2.3)));
   });
 }
+var BONE_ALIAS = { head: "Head", chest: "Chest", spine: "Spine", hips: "Hips", neck: "Neck", "upperarm.r": "UpperArm.R", "upperarm.l": "UpperArm.L", "lowerarm.r": "LowerArm.R", "lowerarm.l": "LowerArm.L", "upperleg.r": "UpperLeg.R", "upperleg.l": "UpperLeg.L", "lowerleg.r": "LowerLeg.R", "lowerleg.l": "LowerLeg.L", "hand.r": "Hand.R", "hand.l": "Hand.L", "weapon.r": "Weapon.R", "weapon.l": "Weapon.L" };
+function dskBone(m, n) {
+  if (!n) return null;
+  var c = [n, n.replace(".", ""), BONE_ALIAS[n] || n, (BONE_ALIAS[n] || n).replace(".", "")];
+  for (var i = 0; i < c.length; i++) { var b = m.getObjectByName(c[i]); if (b) return b; }
+  return null;
+}
 function buildKit(f, specFn) {
   var S = { parts: [], eyes: [] }, m = f.model, root = f.root;
   var g = new kt(); root.add(g); S.g = g;
   var add = function(mesh, bone, ox, oy, oz, rx, ry, rz) {
     mesh.frustumCulled = false; g.add(mesh);
-    S.parts.push({ m: mesh, b: (m.getObjectByName(bone) || m.getObjectByName(bone.replace(".", ""))), ox: ox, oy: oy, oz: oz, rx: rx || 0, ry: ry || 0, rz: rz || 0 });
+    S.parts.push({ m: mesh, b: dskBone(m, bone), ox: ox, oy: oy, oz: oz, rx: rx || 0, ry: ry || 0, rz: rz || 0 });
     return mesh;
   };
   var glow = function(sz, tex) {
@@ -15853,6 +15865,20 @@ function buildRonin(f) {
   kadd(samBox(0.11, 0.9, 0.035, steel), 0, 0.58);
   return S;
 }
+function buildQ(f) {
+  var S = { parts: [], eyes: [], tail: [] };
+  f.model.traverse(function(o) {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    // Quaternius rigs: bone-parented rigid pieces (face/pads/weapon) and all outline hulls render broken - hide them, keep the skinned body
+    if (!o.isSkinnedMesh) { o.visible = false; if (o.userData && o.userData.hull) o.userData.hull.visible = false; }
+  });
+  f.model.traverse(function(o) { if (o.isMesh && o.userData && o.userData.hull && !o.isSkinnedMesh) o.userData.hull.visible = false; });
+  if (f.def.qcolor) { var qm = samMat(f.def.qcolor[0], f.def.qcolor[1], f.def.qcolor[2]); f.model.traverse(function(o) { if (o.isMesh && o.visible) o.material = qm; }); }
+  f.model.scale.multiplyScalar(0.66);
+  f.model.rotation.x = -0.28;
+  return S;
+}
 function buildBody(f) {
   var S = { parts: [], eyes: [], tail: [] }, m = f.model, g = new kt();
   f.root.add(g); S.g = g;
@@ -15913,8 +15939,8 @@ function buildBody(f) {
 }
 var _cbq = null, _cbv = null, _cbq2 = null;
 function bodyUpdate(f, tm) {
-  if (!f.def || (!f.def.codebody && !f.def.ronin) || !f.pivot) return;
-  if (!f._cb) f._cb = (f.def.ronin ? buildRonin(f) : buildBody(f));
+  if (!f.def || (!f.def.codebody && !f.def.ronin && !f.def.qmodel) || !f.pivot) return;
+  if (!f._cb) f._cb = (f.def.ronin ? buildRonin(f) : f.def.qmodel ? buildQ(f) : buildBody(f));
   var S = f._cb, rp = f.root.position;
   _v3 = _v3 || new N();
   if (!_cbq) { var QC = f.root.quaternion.constructor; _cbq = new QC(); _cbv = new N(); _cbq2 = new QC(); }
@@ -16096,6 +16122,10 @@ wi.Frostguard = { label: "FROSTGUARD", model: "Knight", kit: "sword1", show: ["1
 wi.Nightshade = { label: "NIGHTSHADE", model: "Rogue", kit: "dual", show: ["Knife", "Knife_Offhand"], tint: [2.6, 0.85, 0.8, 1.1], hp: 88, dmg: 0.9, spd: 1.2, reach: 0.9, blurb: "Violet blades. Fastest in the dark.", sp: "SHADOW STAB", stats: [0.45, 0.9, 0.95, 0.5], fast: 0.78 };
 wi.Tempest = { label: "TEMPEST", model: "Mage", kit: "staff", show: ["2H_Staff"], tint: [-0.7, 1.0, 1.05, 1.1], hp: 90, dmg: 0.95, spd: 0.95, reach: 1, blurb: "Storm staff. Long-range fireballs.", sp: "FIREBALL", stats: [0.4, 0.6, 0.6, 1.0] };
 wi.Warlord = { label: "WARLORD", model: "Barbarian", kit: "sword2", show: ["2H_Axe"], scale: 1.1, tint: [-0.5, 0.8, 0.65, 0.65], hp: 150, dmg: 1.35, spd: 0.82, reach: 1.1, blurb: "Black-iron axe. Slowest, hits like a wall.", sp: "AXE STORM", stats: [1.0, 1.0, 0.3, 0.8], slow: 1.2 };
+wi.Warlord.model = "Warrior_Q"; wi.Warlord.show = []; wi.Warlord.qmodel = 1; wi.Warlord.qcolor = [0.045, 0.045, 0.07];
+wi.Nightshade.model = "Rogue_Q"; wi.Nightshade.show = []; wi.Nightshade.qmodel = 1;
+wi.Tempest.model = "Wizard_Q"; wi.Tempest.show = []; wi.Tempest.qmodel = 1; wi.Tempest.qcolor = [0.03, 0.07, 0.15];
+wi.Monk.model = "Cleric_Q"; wi.Monk.show = []; wi.Monk.qmodel = 1; wi.Monk.qcolor = [0.14, 0.09, 0.05];
 wi.Knight.samurai = 0; wi.Knight.codebody = 0; wi.Knight.ronin = 1; wi.Knight.model = "Monk_Q"; wi.Knight.show = []; wi.Knight.blurb = "Black ronin monk. Balanced. Spinning slash."; wi.Warlord.kit2 = "warlord"; wi.Frostguard.kit2 = "frostguard"; wi.Nightshade.kit2 = "nightshade"; wi.Nightshade.model = "Rogue_Hooded"; wi.Nightshade.tint = [0, 0.95, 0.9, 1.0]; wi.Monk.kit2 = "monk"; wi.Tempest.kit2 = "tempest"; wi.Knight.tint = [0, 1, 1, 1, 0.1, 0.11, 0.17]; wi.Knight.blurb = "Black-faced samurai blade. Balanced. Spinning slash.";
 var NET = { on: 0, go: 0 }, k = { p: null, e: null, state: "menu", paused: false, tscale: 1, hitstop: 0, shake: 0, shakeT: 0, camX: 0, camD: 11, round: 1, pw: 0, ew: 0, lock: 0, projs: [], parts: [], pops: [], eDef: null, stageI: 0, t: 0, koT: 0, ended: false, fightDmgTaken: 0, perfect: true }, Ri = { left: 0, right: 0, jump: 0, block: 0 }, Rn = { punch: 0, kick: 0, slash: 0, special: 0, dodge: 0, jump: 0 }, It = { t: 0, mx: 0, block: 0, plan: null }, hi = new kt();
 Vn.add(hi);
@@ -16164,11 +16194,12 @@ function hf(i13, e) {
   if ((i13.atkCD || 0) > 0 && e !== "special") return i13.buf = e, i13.bufT = Math.max(i13.bufT || 0, 0.2), false;
   let t = 0;
   if (e === "slash" && (t = i13.chainOK ? i13.chain % 3 : 0), e === "special") {
+    if (window.__dskFinisher && __dskFinisher(i13)) return true;
     if (i13.en < 50) return false;
     i13.en -= 50;
   }
   let n = Mf(i13, e, t);
-  return n ? (e === "slash" && (i13.chain = (t + 1) % 3), i13.move = n, i13.setState("atk"), i13.chainOK = false, i13.moveT = 0, xn.play("whoosh", 0.45), i13.play(n.clip, { once: true, speed: n.speed, fade: 0.06, restart: true }), n.lunge && (i13.vx = i13.face * n.lunge / (n.T * 0.6)), true) : false;
+  return n ? (window.__dskAtkFx && __dskAtkFx(i13, e, n), e === "slash" && (i13.chain = (t + 1) % 3), i13.move = n, i13.setState("atk"), i13.chainOK = false, i13.moveT = 0, xn.play("whoosh", 0.45), i13.play(n.clip, { once: true, speed: n.speed, fade: 0.06, restart: true }), n.lunge && (i13.vx = i13.face * n.lunge / (n.T * 0.6)), true) : false;
 }
 function ol(i13, e, t, n) {
   if (i13.st += n, i13.comboT -= n, i13.comboT <= 0 && (i13.combo = 0), i13.inv = Math.max(0, i13.inv - n), i13.atkCD = Math.max(0, (i13.atkCD || 0) - n), i13.dodgeCD = Math.max(0, i13.dodgeCD - n), i13.stun = Math.max(0, i13.stun - n), i13.alive && i13.state !== "dead") {
@@ -16278,6 +16309,7 @@ function Tf(i13, e, t, n) {
   let c = Math.max(0.5, 1 - (i13.combo - 1) * 0.06);
   l *= c, e.hp -= l, e.isAI === void 0 && (k.fightDmgTaken += l), e === k.p && (k.perfect = false), i13.en = Math.min(i13.enMax, i13.en + t.en * i13.enGain), e.en = Math.min(e.enMax, e.en + 4 * e.enGain);
   let h = t.launch || l > 12;
+  window.__dskHitFx && __dskHitFx(o, a, h, i13);
   if (ea(o, a, h ? 22 : 12, h ? 16756848 : 16769200, h ? 8 : 6), h && af(o, a), xn.play(h ? "heavy" : t.kind === "slash" ? "slash" : t.kind === "kick" ? "kick" : "punch", 1), (t.kind === "slash" || h) && xn.play("punch", 0.6), k.hitstop = h ? 0.1 : 0.055, k.shake = h ? 0.35 : 0.14, h && Th(0.18, "#fff"), i13 === k.p ? (ul(i13.combo), ff(e, Math.round(l))) : e === k.p && ff(e, Math.round(l), "#ff8a7a"), e.hp <= 0) return df(e, i13);
   t.launch ? nv(e, i13, t) : uf(e, 0.28 + (t.kind === "kick" ? 0.08 : 0), i13.face * t.knock);
 }
@@ -16444,7 +16476,7 @@ function Ef(i13) {
     return;
   }
   k.t += i13, k.state === "intro" && (k.lock -= i13, k.lock <= 0 && (k.state = "fight"));
-  let n = k.state === "fight", s = k.state === "ko", r = { mx: 0, jump: 0, block: 0, punch: 0, kick: 0, slash: 0, special: 0, dodge: 0 }, a = n ? NET.on ? NET.ia : pf() : (pf(), r), o = n ? NET.on ? NET.ib : av(t, e, i13, k.eDef.lvl) : r;
+  let n = k.state === "fight" && !k.fxfin, s = k.state === "ko", r = { mx: 0, jump: 0, block: 0, punch: 0, kick: 0, slash: 0, special: 0, dodge: 0 }, a = n ? NET.on ? NET.ia : pf() : (pf(), r), o = n ? NET.on ? NET.ib : av(t, e, i13, k.eDef.lvl) : r;
   s && (a = r, o = r), e.state !== "dead" ? ol(e, t, a, i13) : ol(e, t, r, i13), t.state !== "dead" ? ol(t, e, o, i13) : ol(t, e, r, i13), ev(e, t), sv(i13), s && (k.koT += i13 / k.tscale, k.koT > 1.5 && wf()), n && (e.en = Math.min(100, e.en + 1.2 * i13 * e.enGain), t.en = Math.min(100, t.en + 1.5 * i13));
   for (let l = k.parts.length - 1; l >= 0; l--) {
     let c = k.parts[l];
@@ -16472,11 +16504,13 @@ function gf(i13) {
     let a = (Math.random() - 0.5) * k.shake * 0.6, o = (Math.random() - 0.5) * k.shake * 0.5;
     Gn.position.set(k.camX * 0.95 + a, 2 + o, k.camD), Gn.lookAt(k.camX * 0.95, 1.3 + (k.camD - 10) * 0.04, 0), Gn.rotation.z = (Math.random() - 0.5) * k.shake * 0.02, js.position.x = k.camX * 0.8;
   } else Gn.position.set(0, 1.9, 11), Gn.lookAt(0, 1.4, 0), js.position.x = 0;
+  if (window.DskFx) { window.__dskSS = ss; DskFx.ready || DskFx.init({ THREE: window.__DSK_THREE, scene: Vn, camera: Gn, renderer: ss }); DskFx.update(k.paused ? 0 : k._rdt || 0.016); DskFx.applyCamera(); }
   ss.render(Vn, Gn);
 }
 function Rf() {
   requestAnimationFrame(Rf);
   let i13 = ov.getDelta(), e = Math.min(i13, 0.05);
+  k._rdt = e;
   if (!k.paused && k.p && i13 < 0.5 && (k.fpsA = (k.fpsA || 0) + i13, k.fpsN = (k.fpsN || 0) + 1, k.fpsN >= 90)) {
     let n = k.fpsA / k.fpsN;
     k.fpsA = k.fpsN = 0, n > 1 / 38 && ss.getPixelRatio() > GFX.floor + 0.02 && (ss.setPixelRatio(Math.max(GFX.floor, ss.getPixelRatio() * 0.85)), Ah());
@@ -16488,14 +16522,15 @@ function Rf() {
   k.hitstop > 0 && (k.hitstop -= e, e = 0);
   let t = e * k.tscale;
   if (k.p && t > 0) {
-    for (yh += t; yh >= 1 / 60; ) {
+    for (yh += t * (window.DskFx && DskFx.ready ? DskFx.scaleFor({}) : 1); yh >= 1 / 60; ) {
       if (NET.on) {
         if (!NET.step(Ef)) {
           yh = Math.min(yh, 0.1);
           break;
         }
       } else Ef(1 / 60);
-      animPre(k.p), animPre(k.e), k.p.mixer.update(1 / 60), k.e.mixer.update(1 / 60), animPost(k.p, 1 / 60), animPost(k.e, 1 / 60), yh -= 1 / 60;
+      var __es = window.DskFx && DskFx.ready ? DskFx.scaleFor(k.e && k.e.__fxw || {}) : 1;
+      animPre(k.p), animPre(k.e), k.p.mixer.update(1 / 60), k.e.mixer.update(1 / 60 * __es), animPost(k.p, 1 / 60), animPost(k.e, 1 / 60 * __es), yh -= 1 / 60;
     }
     lv();
   }
@@ -17983,3 +18018,577 @@ var _sb = Ie("b-story");
 function storyBtn() { if (_sb) _sb.textContent = "STORY: " + (window.DskStory && DskStory.enabled !== false ? "ON" : "OFF"); }
 if (_sb) _sb.onclick = function() { if (!window.DskStory) return; DskStory.enabled = DskStory.enabled === false; Je.story = DskStory.enabled !== false; fl(); storyBtn(); };
 storyBtn();
+
+/* ---- Duskblade FX (DskFx) integration ---- */
+window.__DSK_THREE = { Vector2: _a2, Vector3: _b, Matrix4: _e, Quaternion: zt, Box3: sn, Mesh: ft, MeshBasicMaterial: Ht, Points: Er, BufferGeometry: Nt, BufferAttribute: xt, ShaderMaterial: rn, PlaneGeometry: ii, AdditiveBlending: 2, NormalBlending: 1, DoubleSide: 2, DynamicDrawUsage: 35050 };
+/* dsk_fx.js - Duskblade effects module (original code, no external assets).
+ * Standalone: needs only a global THREE (or DskFx.init({THREE})). No edits to game.js required.
+ *
+ * Integration (graphics agent):
+ *   DskFx.init({THREE, scene, camera, renderer});            // once, after scene exists
+ *   each frame:  var s = DskFx.scaleFor(fighter);            // multiply that fighter's dt (slow-mo / hitstop)
+ *                ...game camera update...
+ *                DskFx.update(realDt); DskFx.applyCamera();   // after the game placed the camera, before render
+ *   before an attack anim:  DskFx.preHit(fighter, {color, dur})
+ *   on a landed hit:        DskFx.hit(worldPoint, {color, power})
+ *   Knight finisher:        DskFx.finisher(hero, enemy, {onCue(name, data), onEnd()})
+ *   skills:                 DskFx.skill('moonfall', caster, target, {onHit(target)})
+ * "fighter" = any object with optional chest()/head()/hand() -> THREE.Vector3 and facing (+1/-1 or fn),
+ * or a plain THREE.Object3D (positions are derived from its bounding box).
+ */
+(function (g) {
+  'use strict';
+  var T, scene, camera, renderer;
+  var FX = { time: 0, enabled: true, quality: 1 };
+  var V3, tmpA, tmpB;
+  var sysAdd, sysSoul, sysNorm, sysFlame, sysSpark, sysStar;
+  var rings = [], effects = [], timers = [];
+  var dimMesh, domVig, domFlash;
+  var cam = { shake: 0, zoom: 0, zoomPulse: 0, focus: null, focusK: 0, fovAdd: 0, roll: 0 };
+  var dim = { cur: 0, target: 0, max: 0.5 };
+  var fin = null;
+  var gScale = 1; // global time scale (hitstop)
+
+  // ---------- helpers ----------
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function rgb(c) { if (Array.isArray(c)) return c; return [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]; }
+  function ease(t) { return t * t * (3 - 2 * t); }
+
+  // ---------- particle system ----------
+  var VERT = 'attribute float aSize; attribute vec4 aColor; varying vec4 vC; uniform float uScale;' +
+    'void main(){ vC=aColor; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=max(0.0,aSize*uScale/max(0.05,-mv.z)); gl_Position=projectionMatrix*mv; }';
+  var INK = 'vec3 ink=uInk;';
+  var FRAG_GLOW = 'varying vec4 vC; void main(){ vec2 c=gl_PointCoord*2.0-1.0; float d=length(c); if(d>1.0||vC.a<0.3) discard;' + INK +
+    'vec3 col=vC.rgb; if(d>0.74) col=ink; else if(d<0.4) col=mix(col,vec3(1.0,0.96,0.92),0.55); gl_FragColor=vec4(col,1.0); }';
+  var FRAG_SOLID = FRAG_GLOW;
+  var FRAG_FLAME = 'varying vec4 vC; uniform float uTime; void main(){ vec2 p=vec2(gl_PointCoord.x*2.0-1.0,1.0-gl_PointCoord.y*2.0); if(vC.a<0.3) discard;' + INK +
+    'float t=(p.y+0.9)/1.9; if(t<0.0||t>1.0) discard; float wob=1.0+0.18*sin(p.y*8.0+uTime*16.0+vC.g*30.0);' +
+    'float w=0.66*pow(max(sin(t*2.6+0.25),0.0),0.9)*(1.0-pow(t,3.0))*wob; float dx=abs(p.x)-w; if(dx>0.0||w<=0.0) discard;' +
+    'vec3 col=vC.rgb; if(dx>-0.14||t<0.05) col=ink; else if(abs(p.x)<w*0.28&&t<0.5) col=vec3(1.0,0.96,0.92); else if(abs(p.x)<w*0.6&&t<0.72) col=mix(col,vec3(1.0,0.96,0.92),0.5); gl_FragColor=vec4(col,1.0); }';
+  var FRAG_DIAMOND = 'varying vec4 vC; void main(){ vec2 c=gl_PointCoord*2.0-1.0; float s=abs(c.x)+abs(c.y); if(s>1.0||vC.a<0.3) discard;' + INK +
+    'gl_FragColor=vec4(s>0.62?ink:mix(vC.rgb,vec3(1.0,0.96,0.92),0.6),1.0); }';
+  var FRAG_STAR = 'varying vec4 vC; void main(){ vec2 c=gl_PointCoord*2.0-1.0; float r=length(c); float a=atan(c.y,c.x); float rad=mix(0.32,1.0,pow(abs(cos(a*4.0)),3.0)); if(r>rad||vC.a<0.3) discard;' + INK +
+    'vec3 col=vC.rgb; if(r>rad-0.13) col=ink; else if(r<rad*0.5) col=vec3(1.0,0.96,0.92); gl_FragColor=vec4(col,1.0); }';
+  // shadow soul: dark indigo ghost, pale cyan rim line, glowing eyes
+  var FRAG_SOUL = 'varying vec4 vC; uniform float uTime; void main(){ vec2 p=vec2(gl_PointCoord.x*2.0-1.0, 1.0-gl_PointCoord.y*2.0);' +
+    'float hd=length(p-vec2(0.0,0.3)); float head=smoothstep(0.52,0.30,hd);' +
+    'float t=clamp((0.3-p.y)/1.3,0.0,1.0); float w=0.5*(1.0-t*0.8)*(1.0+0.16*sin(p.y*10.0+uTime*7.0+vC.r*40.0));' +
+    'float body=(p.y<0.3?1.0:0.0)*smoothstep(w+0.1,w-0.1,abs(p.x))*(1.0-t*0.9);' +
+    'float m=max(head,body); if(m<0.5||vC.a<0.25) discard;' +
+    'float eye=step(length(vec2(abs(p.x)-0.17,p.y-0.38)),0.08);' +
+    'vec3 col=vC.rgb; if(m<0.58) col=vec3(0.45,0.9,1.0); col=mix(col,vec3(0.7,1.0,1.0),eye); gl_FragColor=vec4(col,1.0); }';
+
+  function PS(max, blending, frag, order) {
+    this.max = max; this.i = 0;
+    this.p = new Float32Array(max * 3); this.v = new Float32Array(max * 3);
+    this.c0 = new Float32Array(max * 3); this.c1 = new Float32Array(max * 3);
+    this.a = new Float32Array(max * 2); this.s = new Float32Array(max * 2);
+    this.life = new Float32Array(max); this.age = new Float32Array(max).fill(1e9);
+    this.drag = new Float32Array(max); this.grav = new Float32Array(max);
+    this.aColor = new Float32Array(max * 4); this.aSize = new Float32Array(max);
+    var geo = new T.BufferGeometry();
+    this.posAttr = new T.BufferAttribute(this.p, 3).setUsage(T.DynamicDrawUsage);
+    this.colAttr = new T.BufferAttribute(this.aColor, 4).setUsage(T.DynamicDrawUsage);
+    this.sizeAttr = new T.BufferAttribute(this.aSize, 1).setUsage(T.DynamicDrawUsage);
+    geo.setAttribute('position', this.posAttr); geo.setAttribute('aColor', this.colAttr); geo.setAttribute('aSize', this.sizeAttr);
+    this.hw = 0; this.uniforms = { uScale: { value: 500 }, uTime: { value: 0 }, uInk: { value: new T.Vector3(0.176, 0.353, 0.659) } };
+    var mat = new T.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERT, fragmentShader: 'uniform vec3 uInk;' + frag, transparent: true, depthWrite: false, blending: blending });
+    this.points = new T.Points(geo, mat);
+    this.points.frustumCulled = false; this.points.renderOrder = order;
+    scene.add(this.points);
+  }
+  PS.prototype.emit = function (o) {
+    var k = this.i; this.i = (this.i + 1) % this.max; if (k + 1 > this.hw) this.hw = k + 1;
+    this.p[k * 3] = o.x; this.p[k * 3 + 1] = o.y; this.p[k * 3 + 2] = o.z || 0;
+    this.v[k * 3] = o.vx || 0; this.v[k * 3 + 1] = o.vy || 0; this.v[k * 3 + 2] = o.vz || 0;
+    var c0 = rgb(o.c0 === undefined ? 0xffffff : o.c0), c1 = rgb(o.c1 === undefined ? c0 : o.c1);
+    for (var j = 0; j < 3; j++) { this.c0[k * 3 + j] = c0[j]; this.c1[k * 3 + j] = c1[j]; }
+    this.a[k * 2] = o.a0 === undefined ? 1 : o.a0; this.a[k * 2 + 1] = o.a1 === undefined ? 0 : o.a1;
+    this.s[k * 2] = o.s0 || 0.2; this.s[k * 2 + 1] = o.s1 === undefined ? 0 : o.s1;
+    this.life[k] = o.life || 0.6; this.age[k] = 0; this.drag[k] = o.drag || 0; this.grav[k] = o.grav || 0;
+  };
+  PS.prototype.update = function (dt, time, scale) {
+    // perf: nothing live -> no CPU loop, no GPU upload. Iterate only to the high-water mark.
+    if (this.hw === 0) return;
+    this.uniforms.uScale.value = scale; this.uniforms.uTime.value = time;
+    var alive = 0, hw = this.hw;
+    for (var k = 0; k < hw; k++) {
+      if (this.age[k] >= this.life[k]) { this.aSize[k] = 0; continue; }
+      this.age[k] += dt; var t = this.age[k] / this.life[k];
+      if (t >= 1) { this.aSize[k] = 0; this.aColor[k * 4 + 3] = 0; continue; }
+      alive++;
+      var dr = Math.max(0, 1 - this.drag[k] * dt), k3 = k * 3;
+      this.v[k3] *= dr; this.v[k3 + 1] = this.v[k3 + 1] * dr - this.grav[k] * dt; this.v[k3 + 2] *= dr;
+      this.p[k3] += this.v[k3] * dt; this.p[k3 + 1] += this.v[k3 + 1] * dt; this.p[k3 + 2] += this.v[k3 + 2] * dt;
+      this.aColor[k * 4] = lerp(this.c0[k3], this.c1[k3], t); this.aColor[k * 4 + 1] = lerp(this.c0[k3 + 1], this.c1[k3 + 1], t);
+      this.aColor[k * 4 + 2] = lerp(this.c0[k3 + 2], this.c1[k3 + 2], t);
+      this.aColor[k * 4 + 3] = lerp(this.a[k * 2], this.a[k * 2 + 1], t);
+      this.aSize[k] = lerp(this.s[k * 2], this.s[k * 2 + 1], t);
+    }
+    this.posAttr.needsUpdate = true; this.colAttr.needsUpdate = true; this.sizeAttr.needsUpdate = true;
+    this.points.geometry.setDrawRange(0, hw);
+    if (alive === 0) { this.hw = 0; this.points.geometry.setDrawRange(0, 0); } // final upload (zero sizes) done above
+  };
+
+  // ---------- rings (shockwaves) ----------
+  var INKC = 0x2d5aa8; // player outline colour from the game's toon spec (#2D5AA8)
+  function ring(pos, color, size, life, thick) {
+    var g = new T.Group(), mk = function (ri, ro, c, z, ord) { var m = new T.Mesh(new T.RingGeometry(ri, ro, 64), new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, depthTest: false, depthWrite: false })); m.position.z = z; m.renderOrder = ord; g.add(m); };
+    mk(0.80, 1.0, INKC, 0, 1001); mk(0.85, 0.95, color, 0.001, 1002);
+    g.position.copy(pos); g.quaternion.copy(camera.quaternion); scene.add(g);
+    rings.push({ m: g, age: 0, life: life || 0.5, size: size || 3, thick: thick || 1 });
+  }
+  // flat comic stroke: tapered ribbon with ink outline, sweeps along the points then fades from the tail
+  function stroke(pts, o) {
+    o = o || {}; var N = pts.length, w = o.w || 0.3, life = o.life || 0.3, col = o.col === undefined ? 0xffffff : o.col, sweep = o.sweep === undefined ? 0.22 : o.sweep;
+    var meshes = [], geos = [];
+    for (var k = 0; k < 2; k++) {
+      var geo = new T.BufferGeometry(), pos = new Float32Array(N * 2 * 3), idx = [];
+      for (var i = 0; i < N - 1; i++) { var a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setIndex(idx);
+      var m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: k ? col : INKC, side: T.DoubleSide, depthTest: false, depthWrite: false }));
+      m.frustumCulled = false; m.renderOrder = 1003 + k; scene.add(m); meshes.push(m); geos.push(geo);
+    }
+    var fw = new V3(0, 0, -1).applyQuaternion(camera.quaternion), side = new V3(), d = new V3();
+    var e = { age: 0, update: function (dt) {
+      e.age += dt; var t = e.age / life; if (t >= 1) { for (var k = 0; k < 2; k++) { scene.remove(meshes[k]); geos[k].dispose(); meshes[k].material.dispose(); } return false; }
+      var head = sweep > 0 ? clamp(t / sweep, 0, 1) : 1, tail = clamp((t - 0.35) / 0.65, 0, 1), span = Math.max(1e-3, head - tail);
+      for (var k = 0; k < 2; k++) { var pa = geos[k].attributes.position.array;
+        for (var i = 0; i < N; i++) {
+          var u = i / (N - 1), v = clamp((u - tail) / span, 0, 1), vis = (u >= tail && u <= head) ? 1 : 0;
+          var ww = w * Math.pow(Math.sin(Math.PI * v), 0.65) * vis; if (k === 0) ww = ww + (vis ? 0.07 * Math.min(1, ww * 8 + 0.3) : 0);
+          var i0 = Math.max(0, i - 1), i1 = Math.min(N - 1, i + 1); d.copy(pts[i1]).sub(pts[i0]).normalize(); side.crossVectors(d, fw).normalize();
+          pa[(i * 2) * 3] = pts[i].x + side.x * ww; pa[(i * 2) * 3 + 1] = pts[i].y + side.y * ww; pa[(i * 2) * 3 + 2] = pts[i].z + side.z * ww;
+          pa[(i * 2 + 1) * 3] = pts[i].x - side.x * ww; pa[(i * 2 + 1) * 3 + 1] = pts[i].y - side.y * ww; pa[(i * 2 + 1) * 3 + 2] = pts[i].z - side.z * ww; }
+        geos[k].attributes.position.needsUpdate = true; }
+      return true; } };
+    effects.push(e); e.update(0.0001); return e;
+  }
+  function line(a, b, o, n) { n = n || 10; var pts = []; for (var i = 0; i < n; i++) pts.push(new V3(lerp(a.x, b.x, i / (n - 1)), lerp(a.y, b.y, i / (n - 1)), lerp(a.z, b.z, i / (n - 1)))); return stroke(pts, o); }
+
+  // ---------- fighter adapter ----------
+  function wrap(o) {
+    if (o && o.__w) return o;
+    var obj = o.object || o.root || o.pivot || o.group || (o.isObject3D ? o : null);
+    var w = { __w: 1, src: o, obj: obj };
+    var box = new T.Box3(), c = new V3();
+    function bx() { if (obj) { obj.updateMatrixWorld(true); box.setFromObject(obj); } else { box.min.set(-0.5, 0, -0.5); box.max.set(0.5, 2, 0.5); } return box; }
+    w.facing = function () { var f = o.facing; if (typeof f === 'function') f = f.call(o); if (typeof f !== 'number') f = 1; return f >= 0 ? 1 : -1; };
+    w.chest = function () { if (o.chest) return o.chest(); var b = bx(); return new V3((b.min.x + b.max.x) / 2, lerp(b.min.y, b.max.y, 0.6), (b.min.z + b.max.z) / 2); };
+    w.head = function () { if (o.head) return o.head(); var b = bx(); return new V3((b.min.x + b.max.x) / 2, lerp(b.min.y, b.max.y, 0.88), (b.min.z + b.max.z) / 2); };
+    w.hand = function () { if (o.hand) return o.hand(); var p = w.chest(); p.x += w.facing() * 0.55; p.y -= 0.15; return p; };
+    w.height = function () { var b = bx(); return Math.max(0.5, b.max.y - b.min.y); };
+    w.feet = function () { var p = w.chest(); p.y = bx().min.y; return p; };
+    return w;
+  }
+
+  // ---------- emitters ----------
+  var BLUE0 = 0xdff6ff, BLUE1 = 0x1d5cff, CYAN = 0x4ad2ff;
+  function flame(p, n, o) {
+    o = o || {};
+    for (var i = 0; i < n; i++) sysFlame.emit({
+      x: p.x + rnd(-1, 1) * (o.spread || 0.08), y: p.y + rnd(-1, 1) * 0.05, z: p.z + rnd(-1, 1) * 0.08,
+      vx: (o.vx || 0) + rnd(-0.35, 0.35), vy: (o.vy === undefined ? 1.3 : o.vy) + rnd(0, 0.9), vz: rnd(-0.2, 0.2),
+      life: rnd(0.35, 0.75) * (o.life || 1), c0: o.c0 === undefined ? 0x4d73f2 : o.c0, c1: o.c1 === undefined ? 0x2d5aa8 : o.c1, a0: 1, a1: 1, s0: (o.size || 0.26) * rnd(1.2, 1.8), s1: 0.05, drag: 1.2 });
+  }
+  function sparks(p, n, dir, color, speed) {
+    speed = speed || 6;
+    for (var i = 0; i < n; i++) {
+      var a = rnd(-1.2, 1.2), s = rnd(0.35, 1) * speed;
+      sysSpark.emit({ x: p.x, y: p.y, z: p.z, vx: dir * Math.cos(a) * s + rnd(-1, 1), vy: Math.sin(a) * s + rnd(0, 2), vz: rnd(-1.5, 1.5),
+        life: rnd(0.2, 0.55), c0: color, c1: color, a0: 1, a1: 0.2, s0: rnd(0.16, 0.3), s1: 0.04, drag: 2.2, grav: 7 });
+    }
+  }
+  function souls(p, n, o) {
+    o = o || {};
+    for (var i = 0; i < n; i++) {
+      var sz = rnd(0.55, 1.05) * (o.size || 1);
+      sysSoul.emit({ x: p.x + rnd(-1, 1) * (o.spreadX === undefined ? 0.7 : o.spreadX), y: p.y + rnd(-0.9, 0.5), z: p.z + rnd(-0.4, 0.4),
+        vx: rnd(-0.5, 0.5) + (o.vx || 0), vy: rnd(1.0, 3.0) * (o.rise || 1), vz: rnd(-0.2, 0.2),
+        life: rnd(1.4, 2.6), c0: rgb(o.c0 === undefined ? 0x0a0c1a : o.c0), c1: rgb(o.c1 === undefined ? 0x05060d : o.c1), a0: 0.0, a1: 0.0, s0: sz * 0.7, s1: sz * 1.25, drag: 0.4 });
+      // fade-in/out is done by the helper below via alpha keyframes on a second emit-free path
+    }
+  }
+  // soul alpha needs fade in and out: handled by wrapping update of sysSoul
+  function soulAlpha(ps) {
+    for (var k = 0; k < ps.hw; k++) {
+      if (ps.age[k] >= ps.life[k]) continue;
+      var t = ps.age[k] / ps.life[k];
+      ps.aColor[k * 4 + 3] = clamp(Math.min(t * 6, (1 - t) * 2.2), 0, 1) * 0.92;
+    }
+  }
+
+  // ---------- public: hit / preHit ----------
+  FX.hit = function (p, o) {
+    o = o || {}; var col = o.color === undefined ? CYAN : o.color, pw = o.power || 1, dir = o.dir === undefined ? 1 : o.dir;
+    sparks(p, Math.round(14 * pw), dir, col, 7 * pw);
+    flame(p, Math.round(8 * pw), { c1: col, size: 0.3 * pw, vy: 0.5 });
+    ring(p, col, 0.6 + pw * 0.5, 0.22, 1);
+    cam.shake = Math.max(cam.shake, 0.05 * pw);
+    sysStar.emit({ x: p.x, y: p.y, z: p.z + 0.3, life: 0.12, c0: col, c1: col, a0: 1, a1: 1, s0: 0.6 * pw, s1: 1.1 * pw });
+  };
+
+  // energy gathers at the weapon, camera pushes in, then releases
+  FX.preHit = function (f, o) {
+    f = wrap(f); o = o || {};
+    var dur = o.dur || 0.28, col = o.color === undefined ? CYAN : o.color, t0 = FX.time;
+    var acc = 0;
+    cam.zoomPulse = Math.max(cam.zoomPulse, 0); cam.pulseT = 0; cam.pulseDur = dur + 0.18; cam.pulseAmt = o.zoom === undefined ? 0.16 : o.zoom;
+    cam.pulseFocus = f.chest();
+    effects.push({ update: function (dt) {
+      var t = (FX.time - t0) / dur; if (t >= 1) { // release burst
+        var h = f.hand(); sparks(h, 10, f.facing(), col, 5); ring(h, col, 1.1, 0.22, 1);
+        sysAdd.emit({ x: h.x, y: h.y, z: h.z, life: 0.14, c0: 0xffffff, c1: col, a0: 1, a1: 0, s0: 0.6, s1: 1.1 }); return false;
+      }
+      acc += dt * 90 * FX.quality; var h = f.hand();
+      while (acc >= 1) { acc -= 1; var a = rnd(0, 6.283), r = rnd(0.7, 1.3) * (1 - t * 0.6);
+        sysAdd.emit({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, z: h.z + rnd(-0.2, 0.2), vx: -Math.cos(a) * r / 0.18, vy: -Math.sin(a) * r / 0.18, vz: 0,
+          life: 0.18, c0: 0xffffff, c1: col, a0: 0.0, a1: 1, s0: 0.1, s1: 0.03 }); }
+      sysAdd.emit({ x: h.x, y: h.y, z: h.z, life: 0.05, c0: col, c1: col, a0: 0.5 * t, a1: 0, s0: 0.15 + t * 0.5, s1: 0.1 });
+      return true; } });
+  };
+
+  // ---------- dim + overlay ----------
+  function setupDom() {
+    if (typeof document === 'undefined') return;
+    var mk = function (css) { var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0;z-index:5;' + css; document.body.appendChild(d); return d; };
+    domVig = mk('background:radial-gradient(ellipse at 50% 55%, rgba(0,0,10,0) 38%, rgba(0,0,12,0.78) 100%);');
+    domFlash = mk('background:#fff;z-index:6;');
+  }
+  function setupDim() {
+    var geo = new T.PlaneGeometry(300, 300);
+    dimMesh = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0x02030a, transparent: true, opacity: 0, depthWrite: false }));
+    dimMesh.renderOrder = 900; dimMesh.visible = false; scene.add(dimMesh);
+  }
+
+  // ---------- Knight finisher ----------
+  FX.finisher = function (hero, enemy, o) {
+    if (fin) return false;
+    o = o || {}; hero = wrap(hero); enemy = wrap(enemy);
+    var f = hero.facing(), cue = o.onCue || function () {};
+    fin = { t: 0, hero: hero, enemy: enemy, enemyScale: 1, heroScale: 1, strikes: 0, next: 0, eyes: 0, aura: 0, acc: 0, done: false, o: o, phase: 'dim',
+      focusMode: 'mid', cueFired: {}, f: f };
+    dim.target = 1; cam.focusK = 0;
+    cue('start', {});
+    return true;
+  };
+  FX.isFinisherActive = function () { return !!fin; };
+  FX.skip = function () { if (fin) endFinisher(true); };
+
+  function endFinisher() {
+    var o = fin.o; dim.target = 0; fin = null; gScale = 1;
+    cam.focusTarget = 0;
+    if (o.onEnd) o.onEnd();
+  }
+
+  function eyePos(h) { var p = h.head(), f = h.facing(); return [new V3(p.x + f * 0.17, p.y + 0.02, p.z + 0.1), new V3(p.x + f * 0.17, p.y + 0.02, p.z - 0.1)]; }
+
+  function stepFinisher(dt) {
+    var F = fin, h = F.hero, e = F.enemy, f = F.f, t = (F.t += dt), cue = F.o.onCue || function () {};
+    var fire = function (name, data) { if (!F.cueFired[name]) { F.cueFired[name] = 1; cue(name, data || {}); } };
+    var mid = h.chest().add(e.chest()).multiplyScalar(0.5);
+    // timeline (seconds): 0-0.55 dim, 0.55-1.5 eyes open, 1.5-1.9 close in + grab, 1.9-3.5 strikes, 3.5-4.2 wind-up, 4.2 cut, 4.2-5.4 aftermath
+    var T_EYES = 0.55, T_GRAB = 1.55, T_STRIKE = 2.0, N = 8, GAP = 0.2, T_WIND = T_STRIKE + N * GAP + 0.1, T_CUT = T_WIND + 0.75, T_END = T_CUT + 1.25;
+    // camera
+    if (t < T_EYES) { cam.focus = mid; cam.focusK = ease(clamp(t / T_EYES, 0, 1)) * 0.35; cam.zoomTarget = 0.4; }
+    else if (t < T_GRAB) { cam.focus = h.head().lerp(mid, 0.25); cam.focusK = 0.7; cam.zoomTarget = 0.82; }
+    else if (t < T_WIND) { cam.focus = mid.clone(); cam.focus.y = lerp(cam.focus.y, h.chest().y + 0.2, 0.5); cam.focusK = 0.6; cam.zoomTarget = 0.78; }
+    else if (t < T_CUT) { cam.focus = mid; cam.focusK = 0.35; cam.zoomTarget = 0.5; }
+    else { cam.focus = e.chest().lerp(h.chest(), 0.35); cam.focusK = 0.55; cam.zoomTarget = 0.65; }
+
+    // eyes open with blue flame
+    if (t >= T_EYES && t < T_CUT + 0.1) {
+      fire('eyes');
+      var k = clamp((t - T_EYES) / 0.45, 0, 1), ep = eyePos(h);
+      for (var i = 0; i < 2; i++) {
+        sysAdd.emit({ x: ep[i].x, y: ep[i].y, z: ep[i].z, life: 0.06, c0: 0xbfeaff, c1: 0x2a7bff, a0: 1, a1: 0.6, s0: 0.16 * k + 0.02, s1: 0.2 * k });
+        sysAdd.emit({ x: ep[i].x, y: ep[i].y, z: ep[i].z, life: 0.06, c0: 0x2a7bff, c1: 0x0a2cff, a0: 0.5 * k, a1: 0, s0: 0.5 * k, s1: 0.6 * k });
+        if (Math.random() < 0.9 * k * FX.quality) flame(ep[i], 2, { size: 0.36, vy: 1.9, vx: -f * 0.6, life: 0.9, spread: 0.04 });
+      }
+    }
+    // enemy goes slow motion once the eyes are open
+    if (t >= T_EYES + 0.25 && t < T_CUT) { F.enemyScale = lerp(F.enemyScale, 0.12, clamp(dt * 8, 0, 1)); }
+    if (t >= T_EYES + 0.25) fire('slow');
+    if (t >= T_CUT) { F.enemyScale = lerp(F.enemyScale, 0.3, clamp(dt * 6, 0, 1)); }
+    // grab hand
+    if (t >= T_GRAB) fire('grab', { target: e.chest() });
+    // hand aura: blue fire particles
+    if (t >= T_GRAB && t < T_CUT) {
+      F.acc += dt * 60 * FX.quality; var hp = h.hand();
+      while (F.acc >= 1) { F.acc -= 1; flame(hp, 1, { size: 0.85, vy: 2.2, vx: f * 0.3, life: 1.0, spread: 0.1 }); }
+      sysAdd.emit({ x: hp.x, y: hp.y, z: hp.z, life: 0.05, c0: 0x6ab8ff, c1: 0x1d5cff, a0: 0.7, a1: 0, s0: 1.2, s1: 1.3 });
+      // a few embers orbiting the arm
+      if (Math.random() < 0.5) { var a = t * 14; sysAdd.emit({ x: hp.x + Math.cos(a) * 0.35, y: hp.y + Math.sin(a) * 0.35, z: hp.z, life: 0.3, c0: 0xffffff, c1: 0x2a7bff, a0: 1, a1: 0, s0: 0.08, s1: 0.01 }); }
+    }
+    // fast strikes
+    if (t >= T_STRIKE && F.strikes < N && t >= T_STRIKE + F.strikes * GAP) {
+      var i2 = F.strikes++, c = e.chest(); c.x += rnd(-0.25, 0.25); c.y += rnd(-0.45, 0.4); c.z += 0.2;
+      FX.hit(c, { color: CYAN, power: 1.0 + (i2 % 3 === 2 ? 0.5 : 0), dir: f });
+      // diagonal streak
+      var sgn = i2 % 2 ? 1 : -1, len = 1.4;
+      line(new V3(c.x - len * f * 0.5, c.y - len * sgn * 0.45, c.z + 0.2), new V3(c.x + len * f * 0.5, c.y + len * sgn * 0.45, c.z + 0.2), { w: 0.1, col: 0xffffff, life: 0.16 }, 6);
+      speedLines(0.12);
+      cam.shake = Math.max(cam.shake, 0.09);
+      cue('strike', { index: i2, point: c, count: N });
+      gScale = 0.25; F.hitstop = 0.035;
+    }
+    if (F.hitstop) { F.hitstop -= dt; if (F.hitstop <= 0) { F.hitstop = 0; gScale = 1; } }
+    // wind-up: step back, souls gather around hero
+    if (t >= T_WIND) { fire('windup', {}); F.acc2 = (F.acc2 || 0) + dt * 40;
+      while (F.acc2 >= 1) { F.acc2 -= 1; var hp2 = h.chest(); var a2 = rnd(0, 6.283);
+        sysAdd.emit({ x: hp2.x + Math.cos(a2) * 1.6, y: hp2.y + Math.sin(a2) * 1.2, z: hp2.z, vx: -Math.cos(a2) * 4, vy: -Math.sin(a2) * 3, life: 0.4, c0: 0xffffff, c1: CYAN, a0: 0, a1: 1, s0: 0.14, s1: 0.03 }); }
+      if (t < T_CUT - 0.1 && Math.random() < 0.35) souls(e.chest(), 1, { spreadX: 1.4, rise: 0.8 });
+      cam.zoomPulse = 0; }
+    // the cut
+    if (t >= T_CUT && !F.cut) {
+      F.cut = true; var c3 = e.chest();
+      flash(1, 0.22);
+      line(new V3(c3.x - 2.6 * f, c3.y + 1.9, c3.z + 0.2), new V3(c3.x + 2.6 * f, c3.y - 1.9, c3.z + 0.2), { w: 0.55, col: 0xffffff, life: 0.55, sweep: 0.12 }, 14);
+      timers.push({ at: FX.time + 0.1, fn: function () { line(new V3(c3.x + 2.6 * f, c3.y + 1.9, c3.z + 0.2), new V3(c3.x - 2.6 * f, c3.y - 1.9, c3.z + 0.2), { w: 0.45, col: 0x4ad2ff, life: 0.5, sweep: 0.12 }, 14); } });
+      speedLines(0.35);
+      ring(c3, 0xffffff, 4.2, 0.45, 1);
+      sparks(c3, 60, f, CYAN, 11);
+      souls(c3, 26, { spreadX: 1.2, rise: 1.4, size: 0.9 });
+      souls(c3, 10, { spreadX: 2.4, rise: 2, size: 0.6 });
+      cam.shake = 0.55; gScale = 0.05; F.hitstop = 0.16;
+      cue('finish', { point: c3 });
+    }
+    if (F.cut && t > T_CUT + 0.3 && t < T_CUT + 1.0 && Math.random() < 0.6) souls(e.chest(), 1, { spreadX: 1.0, rise: 1.2 });
+    // dim envelope: fade out in the last 0.9s
+    if (t >= T_END - 0.9) dim.target = 0;
+    if (t >= T_END) { endFinisher(); return; }
+  }
+  FX.scaleFor = function (f) {
+    var s = gScale;
+    if (fin && (f === fin.enemy.src || f === fin.enemy)) s *= fin.enemyScale;
+    return s;
+  };
+  FX.heroSlow = 1;
+
+  var linesEl;
+  function speedLines(a) { if (typeof document === 'undefined') return; if (!linesEl) { linesEl = document.createElement('div'); linesEl.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 52%, rgba(255,255,255,0) 0deg 5deg, rgba(235,248,255,0.9) 5deg 5.8deg, rgba(255,255,255,0) 5.8deg 11deg);-webkit-mask-image:radial-gradient(circle at 50% 52%, transparent 38%, #000 80%);mask-image:radial-gradient(circle at 50% 52%, transparent 38%, #000 80%);'; document.body.appendChild(linesEl); }
+    linesEl.style.transition = 'none'; linesEl.style.transform = 'rotate(' + rnd(0, 20) + 'deg) scale(1.3)'; linesEl.style.opacity = a; void linesEl.offsetWidth; linesEl.style.transition = 'opacity 0.14s steps(2)'; linesEl.style.opacity = 0; }
+  function flash(a, dur) { if (!domFlash) return; domFlash.style.transition = 'none'; domFlash.style.opacity = a; void domFlash.offsetWidth; domFlash.style.transition = 'opacity ' + dur + 's ease-out'; domFlash.style.opacity = 0; }
+
+  // ---------- skills (all new, original FX) ----------
+  // catalog: data the game can mirror (cooldown seconds, damage multiplier, kind)
+  FX.SKILLS = {
+    moonfall:   { name: 'Moonfall Wave',   cd: 5,  dmg: 1.4, kind: 'projectile', color: 0x9fd8ff },
+    shadowstep: { name: 'Shadow Step',     cd: 4,  dmg: 0.8, kind: 'dash',       color: 0x6a5cff },
+    voidrift:   { name: 'Void Rift',       cd: 9,  dmg: 2.0, kind: 'area',       color: 0x7a2cff },
+    thunder:    { name: 'Thunder Verdict', cd: 8,  dmg: 1.8, kind: 'strike',     color: 0xfff2a0 },
+    dragon:     { name: 'Azure Dragon',    cd: 10, dmg: 2.2, kind: 'projectile', color: 0x2a9bff },
+    frostnova:  { name: 'Frost Nova',      cd: 7,  dmg: 1.3, kind: 'area',       color: 0xb8f0ff },
+    reaper:     { name: 'Soul Reaper',     cd: 12, dmg: 1.6, kind: 'drain',      color: 0x35e0ff },
+    gale:       { name: 'Gale Cutter',     cd: 6,  dmg: 1.5, kind: 'multi',      color: 0x8affc8 },
+    spinning:   { name: 'Spinning Slash',  cd: 6,  dmg: 1.5, kind: 'area',       color: 0xffffff, legacy: true } // the one old skill kept
+  };
+
+  function crescent(p, dir, color, size, life) {
+    var pts = []; for (var j = 0; j < 14; j++) { var a = lerp(-1.1, 1.1, j / 13); pts.push(new V3(p.x + dir * (Math.cos(a) * size * 0.55 - size * 0.3), p.y + Math.sin(a) * size, p.z + 0.2)); }
+    stroke(pts, { w: size * 0.3, col: color, life: (life || 0.16) * 1.6, sweep: 0 });
+  }
+  function bolt(a, b, color) {
+    var pts = [], n = 12; for (var i = 0; i <= n; i++) { var u = i / n; pts.push(new V3(lerp(a.x, b.x, u) + ((i === 0 || i === n) ? 0 : (i % 2 ? 0.45 : -0.45) * (0.6 + 0.4 * Math.sin(i * 1.7))), lerp(a.y, b.y, u), a.z + 0.2)); }
+    stroke(pts, { w: 0.4, col: color, life: 0.4, sweep: 0.1 });
+  }
+
+  FX.skill = function (id, caster, target, o) {
+    o = o || {}; var S = FX.SKILLS[id]; if (!S) return false;
+    caster = wrap(caster); target = target ? wrap(target) : null; var f = caster.facing(), col = S.color, onHit = o.onHit || function () {};
+    var t0 = FX.time, c = caster.chest(), tc = target ? target.chest() : new V3(c.x + f * 6, c.y, c.z);
+    FX.preHit(caster, { color: col, dur: 0.22, zoom: 0.14 });
+    var start = function (fn) { timers.push({ at: FX.time + 0.22, fn: fn }); };
+    if (id === 'moonfall' || id === 'dragon') {
+      start(function () { var p = caster.hand(), hit = false, vx = f * (id === 'dragon' ? 15 : 20), tt = 0;
+        effects.push({ update: function (dt) { tt += dt; p.x += vx * dt; var big = id === 'dragon';
+          if (big) { p.y = c.y + Math.sin(tt * 9) * 0.5; flame(p, 9, { c1: 0x1250ff, size: 1.0, vy: 0.2, vx: -vx * 0.2, spread: 0.2 });
+            sysAdd.emit({ x: p.x, y: p.y, z: p.z, life: 0.06, c0: 0x9fd8ff, c1: 0x2a7bff, a0: 0.9, a1: 0, s0: 1.7, s1: 1.7 });
+            sysAdd.emit({ x: p.x + f * 0.2, y: p.y + 0.1, z: p.z, life: 0.06, c0: 0xffffff, c1: 0xffffff, a0: 1, a1: 0.8, s0: 0.28, s1: 0.28 }); }
+          else { if (((tt * 30) | 0) % 3 === 0) crescent(p, f, col, 1.7, 0.16); }
+          if (!hit && target && (target.chest().x - p.x) * f < 0.5) { hit = true; FX.hit(target.chest(), { color: col, power: big ? 2 : 1.5, dir: f }); onHit(target.src); return false; }
+          return Math.abs(p.x - c.x) < 22; } }); });
+    } else if (id === 'shadowstep') {
+      start(function () { var from = caster.chest();
+        for (var i = 0; i < 30; i++) souls(new V3(lerp(from.x, tc.x - f * 1.1, i / 29), from.y, from.z), 1, { spreadX: 0.1, rise: 0.4, size: 0.7 });
+        sparks(from, 18, -f, col, 5); ring(from, col, 2, 0.4, 1);
+        if (o.onTeleport) o.onTeleport(new V3(tc.x - f * 1.1, caster.feet().y, tc.z));
+        timers.push({ at: FX.time + 0.08, fn: function () { var t = target ? target.chest() : tc; FX.hit(t, { color: col, power: 1.4, dir: f }); onHit(target && target.src); } }); });
+    } else if (id === 'voidrift') {
+      start(function () { var p = target ? target.chest() : tc, tt = 0; ring(p, 0x7a2cff, 4, 1.0, 1);
+        effects.push({ update: function (dt) { tt += dt; var cnt = 4;
+          for (var i = 0; i < cnt; i++) { var a = rnd(0, 6.283), r = rnd(1.6, 2.6);
+            sysAdd.emit({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, z: p.z, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 2.2, life: 0.45, c0: 0xc9a0ff, c1: 0x3a0a8a, a0: 0, a1: 1, s0: 0.2, s1: 0.04 }); }
+          sysNorm.emit({ x: p.x, y: p.y, z: p.z, life: 0.08, c0: 0x050010, c1: 0x050010, a0: 0.95, a1: 0.95, s0: 0.9 + tt, s1: 0.9 + tt });
+          if (Math.random() < 0.2) souls(p, 1, { spreadX: 0.8 });
+          if (tt > 0.9) { FX.hit(p, { color: 0x9a5cff, power: 2.2, dir: f }); souls(p, 20, { size: 1.1, rise: 1.5 }); ring(p, 0x9a5cff, 5, 0.6, 1); onHit(target && target.src); return false; }
+          return true; } }); });
+    } else if (id === 'thunder') {
+      start(function () { var p = target ? target.chest() : tc; flash(0.5, 0.2);
+        var top = new V3(p.x, p.y + 9, p.z); bolt(top, new V3(p.x, p.y - 0.8, p.z), col); bolt(top, new V3(p.x + 0.3, p.y - 0.8, p.z), 0xffffff);
+        FX.hit(p, { color: col, power: 2.2, dir: f }); ring(new V3(p.x, p.y - 0.8, p.z), col, 4, 0.5, 1); cam.shake = 0.4; onHit(target && target.src); });
+    } else if (id === 'frostnova') {
+      start(function () { var p = caster.chest(); ring(p, col, 7, 0.55, 1); ring(p, 0xffffff, 4.5, 0.4, 1);
+        for (var i = 0; i < 60; i++) { var a = rnd(0, 6.283), s = rnd(3, 8); sysAdd.emit({ x: p.x, y: p.y - 0.4, z: p.z, vx: Math.cos(a) * s, vy: rnd(0.5, 3), vz: Math.sin(a) * s * 0.3, life: rnd(0.4, 0.8), c0: 0xffffff, c1: col, a0: 1, a1: 0, s0: rnd(0.1, 0.22), s1: 0.02, drag: 2, grav: 4 }); }
+        cam.shake = 0.2; if (target && Math.abs(target.chest().x - p.x) < 3.6) { FX.hit(target.chest(), { color: col, power: 1.4, dir: f }); onHit(target.src); } });
+    } else if (id === 'reaper') {
+      start(function () { var p = target ? target.chest() : tc, tt = 0, acc = 0;
+        effects.push({ update: function (dt) { tt += dt; acc += dt * 50; var cp = caster.chest();
+          while (acc >= 1) { acc -= 1; var a = rnd(0, 6.283); var st = new V3(p.x + Math.cos(a) * 0.5, p.y + Math.sin(a) * 0.7, p.z);
+            sysSoul.emit({ x: st.x, y: st.y, z: st.z, vx: (cp.x - st.x) * 2.2, vy: (cp.y - st.y) * 2.2 + 1, vz: 0, life: 0.9, c0: 0x05101c, c1: 0x050a10, a0: 0, a1: 0, s0: 0.5, s1: 0.3, drag: 0 });
+            sysAdd.emit({ x: st.x, y: st.y, z: st.z, vx: (cp.x - st.x) * 3, vy: (cp.y - st.y) * 3, life: 0.5, c0: 0xffffff, c1: col, a0: 1, a1: 0, s0: 0.12, s1: 0.03 }); }
+          if (tt > 1.1) { FX.hit(p, { color: col, power: 1.8, dir: f }); onHit(target && target.src); return false; } return true; } }); });
+    } else if (id === 'gale') {
+      start(function () { for (var k = 0; k < 3; k++) (function (k) { timers.push({ at: FX.time + k * 0.12, fn: function () {
+        var p = caster.chest(); p.y += (k - 1) * 0.5; var vx = f * 22, q = p.clone(), hit = false;
+        effects.push({ update: function (dt) { q.x += vx * dt; if (((FX.time * 30) | 0) % 3 === 0) crescent(q, f, col, 0.9, 0.12);
+          if (!hit && target && (target.chest().x - q.x) * f < 0.5) { hit = true; FX.hit(target.chest(), { color: col, power: 1.1, dir: f }); onHit(target.src); return false; }
+          return Math.abs(q.x - p.x) < 20; } }); } }); })(k); });
+    } else if (id === 'spinning') {
+      start(function () { var tt = 0;
+        effects.push({ update: function (dt) { tt += dt; var p = caster.chest(), a0 = tt * 22;
+          if (((tt * 30) | 0) % 2 === 0) { var pts = []; for (var k = 0; k < 10; k++) { var a = a0 - k * 0.16; pts.push(new V3(p.x + Math.cos(a) * 1.5, p.y + Math.sin(a) * 0.3 - 0.1, p.z + Math.sin(a) * 1.0)); } stroke(pts, { w: 0.3, col: 0xffffff, life: 0.2, sweep: 0 }); }
+          if (tt < 0.05) ring(p, col, 3.5, 0.4, 1); if (tt > 0.5) return false; return true; } }); });
+    }
+    return true;
+  };
+
+  // ---------- core ----------
+  FX.init = function (cfg) {
+    T = cfg.THREE || g.THREE; scene = cfg.scene; camera = cfg.camera; renderer = cfg.renderer;
+    V3 = T.Vector3; tmpA = new V3(); tmpB = new V3();
+    sysAdd = new PS(5000, T.NormalBlending, FRAG_GLOW, 1010); sysFlame = new PS(2500, T.NormalBlending, FRAG_FLAME, 1011); sysSpark = new PS(1500, T.NormalBlending, FRAG_DIAMOND, 1012); sysStar = new PS(60, T.NormalBlending, FRAG_STAR, 1013);
+    sysNorm = new PS(600, T.NormalBlending, FRAG_SOLID, 1005);
+    sysSoul = new PS(400, T.NormalBlending, FRAG_SOUL, 1008);
+    setupDim(); setupDom(); cam.focus = new V3();
+    FX.ready = true; return FX;
+  };
+
+  FX.update = function (dt) {
+    if (!FX.ready) return; dt = Math.min(dt, 0.05); FX.time += dt;
+    for (var i = timers.length - 1; i >= 0; i--) if (FX.time >= timers[i].at) { var fn = timers[i].fn; timers.splice(i, 1); fn(); }
+    if (fin) stepFinisher(dt);
+    for (i = effects.length - 1; i >= 0; i--) if (!effects[i].update(dt)) effects.splice(i, 1);
+    for (i = rings.length - 1; i >= 0; i--) { var r = rings[i]; r.age += dt; var t = r.age / r.life;
+      if (t >= 1) { scene.remove(r.m); r.m.children.forEach(function (c) { c.geometry.dispose(); c.material.dispose(); }); rings.splice(i, 1); continue; }
+      r.m.scale.setScalar(r.size * (1 - Math.pow(1 - t, 3)) + 0.05); r.m.quaternion.copy(camera.quaternion); }
+    var h = renderer ? renderer.getSize(new T.Vector2()).y : 480, scale = h * (renderer && renderer.getPixelRatio ? renderer.getPixelRatio() : 1) / (2 * Math.tan(camera.fov * Math.PI / 360));
+    sysAdd.update(dt, FX.time, scale); sysFlame.update(dt, FX.time, scale); sysSpark.update(dt, FX.time, scale); sysStar.update(dt, FX.time, scale); sysNorm.update(dt, FX.time, scale); sysSoul.update(dt, FX.time, scale); soulAlpha(sysSoul);
+    // dim
+    dim.cur += (dim.target - dim.cur) * clamp(dt * 7, 0, 1);
+    if (dimMesh) { dimMesh.visible = dim.cur > 0.01; dimMesh.material.opacity = dim.cur * dim.max; }
+    if (domVig) domVig.style.opacity = dim.cur;
+    // camera state decay
+    cam.shake *= Math.pow(0.0008, dt); if (cam.shake < 0.002) cam.shake = 0;
+    var zt = fin ? (cam.zoomTarget || 0) : 0; cam.zoom += (zt - cam.zoom) * clamp(dt * (fin ? 5 : 4), 0, 1);
+    if (cam.pulseDur) { cam.pulseT += dt; if (cam.pulseT > cam.pulseDur) cam.pulseDur = 0; }
+    if (!fin) cam.focusK += (0 - cam.focusK) * clamp(dt * 4, 0, 1);
+  };
+
+  FX.applyCamera = function () {
+    if (!FX.ready) return;
+    var focus = cam.focus, zoom = cam.zoom, k = cam.focusK;
+    if (cam.pulseDur) { var u = cam.pulseT / cam.pulseDur, env = Math.sin(clamp(u, 0, 1) * Math.PI) * cam.pulseAmt; zoom += env; if (!fin) { focus = cam.pulseFocus; k = Math.max(k, env * 1.5); } }
+    if (focus && (zoom > 0.001 || k > 0.001)) {
+      var dir = tmpA.copy(camera.position).sub(focus), dist = dir.length(); dir.normalize();
+      var target = tmpB.copy(focus).addScaledVector(dir, dist * (1 - zoom * 0.75));
+      camera.position.lerp(target, clamp(zoom, 0, 0.92));
+      // aim a little toward the focus
+      var m = new T.Matrix4().lookAt(camera.position, focus, camera.up), q = new T.Quaternion().setFromRotationMatrix(m);
+      camera.quaternion.slerp(q, clamp(k, 0, 0.8));
+    }
+    if (cam.shake) { camera.position.x += rnd(-1, 1) * cam.shake; camera.position.y += rnd(-1, 1) * cam.shake; }
+    if (dimMesh && dimMesh.visible) { // dim plane sits just behind the fighters, facing the camera
+      var mid = fin ? fin.hero.chest().add(fin.enemy.chest()).multiplyScalar(0.5) : (cam.focus || new V3());
+      var fw = new V3(0, 0, -1).applyQuaternion(camera.quaternion);
+      dimMesh.position.copy(mid).addScaledVector(fw, 1.6); dimMesh.quaternion.copy(camera.quaternion);
+    }
+    camera.updateMatrixWorld(true);
+  };
+
+  FX.wrap = wrap;
+  FX.HERO_COLORS = { Knight: 0x4ad2ff, Monk: 0x7dff9a, Warlord: 0xff9a4a, Frostguard: 0xb8f0ff, Nightshade: 0x9a5cff, Tempest: 0x6a8cff };
+  g.DskFx = FX;
+})(typeof window !== 'undefined' ? window : this);
+
+
+
+;(function () {
+  var T3 = window.__DSK_THREE;
+if (!T3.Group) { var _Obj3 = Object.getPrototypeOf(T3.Mesh); T3.Group = function () { return new _Obj3(); }; }
+if (!T3.RingGeometry) T3.RingGeometry = function (ri, ro, seg) { var g2 = new T3.BufferGeometry(), pos = [], idx = []; for (var i = 0; i <= seg; i++) { var an = i / seg * Math.PI * 2, c = Math.cos(an), s = Math.sin(an); pos.push(c * ri, s * ri, 0, c * ro, s * ro, 0); } for (i = 0; i < seg; i++) { var b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } g2.setAttribute("position", new T3.BufferAttribute(new Float32Array(pos), 3)); g2.setIndex(idx); return g2; };
+  function bonePos(f, names) {
+    if (!f.model) return null;
+    for (var i = 0; i < names.length; i++) { var b = f.model.getObjectByName(names[i]); if (b) { var v = new T3.Vector3(); b.getWorldPosition(v); return v; } }
+    return null;
+  }
+  function adapt(f) {
+    if (!f) return null;
+    if (f.__fxw) return f.__fxw;
+    var bw = null, boxw = function () { return bw || (bw = DskFx.wrap(f.root || f.model)); };
+    var w = { __w: 1, src: f };
+    w.facing = function () { return (f.face || 1) >= 0 ? 1 : -1; };
+    w.head = function () { return bonePos(f, ["Head", "head"]) || boxw().head(); };
+    w.chest = function () { return bonePos(f, ["Chest", "chest", "Spine", "spine"]) || boxw().chest(); };
+    w.hand = function () { return bonePos(f, ["Weapon.R", "weapon.r", "Hand.R", "hand.r", "handslot.r"]) || boxw().hand(); };
+    w.feet = function () { return new T3.Vector3(f.x, f.y, 0); };
+    f.__fxw = w;
+    return w;
+  }
+  window.__dskAdapt = adapt;
+  function heroKey(def) { for (var key in wi) if (wi[key] === def) return key; return null; }
+  var SKILLMAP = { Knight: "spinning", Monk: "dragon", Warlord: "gale", Frostguard: "frostnova", Nightshade: "shadowstep", Tempest: "thunder", Mage: "moonfall", Barbarian: "gale", Rogue: "shadowstep", Rogue_Hooded: "shadowstep", Paladin: "thunder", Berserker: "gale" };
+  var ENEMY_SKILLS = { "HOODED THIEF": "shadowstep", "THE WARDEN": "frostnova", "ASH WITCH": "moonfall", "GRAVE KNIGHT": "spinning", "BONE MAGE": "voidrift", "THE REAVER": "gale", "NIGHT BLADE": "shadowstep", "DUSK TYRANT": "reaper" };
+  window.__dskAtkFx = function (f, kind, mv) {
+    if (!window.DskFx || !DskFx.ready || DskFx.enabled === false) return;
+    if (kind !== "slash" && kind !== "special") return;
+    DskFx.quality = (typeof GFX !== "undefined" && GFX.key === "low") ? 0.5 : 1;
+    var key = heroKey(f.def), col = (key && DskFx.HERO_COLORS[key]) || 0x9fd8ff;
+    if (kind === "special") {
+      var id = key ? SKILLMAP[key] : ENEMY_SKILLS[f.def && f.def.name];
+      if (id) { var foe = f === k.p ? k.e : k.p; DskFx.skill(id, adapt(f), foe ? adapt(foe) : null, {}); return; }
+    }
+    DskFx.preHit(adapt(f), { color: col, dur: 0.24 });
+  };
+  window.__dskHitFx = function (x, y, big, attacker) {
+    if (!window.DskFx || !DskFx.ready || DskFx.enabled === false) return;
+    var key = heroKey(attacker.def), col = (key && DskFx.HERO_COLORS[key]) || 0xffd28a;
+    DskFx.hit(new T3.Vector3(x, y, 0.6), { color: col, power: big ? 1.7 : 1, dir: attacker.face || 1 });
+  };
+  window.__dskFinisher = function (f) {
+    if (!window.DskFx || !DskFx.ready || DskFx.enabled === false || DskFx.isFinisherActive()) return false;
+    if (!f.def || !f.def.ronin || f.en < f.enMax - 0.01 || !k.p || !k.e || k.state !== "fight" || (typeof NET !== "undefined" && NET.on)) return false;
+    var foe = f === k.p ? k.e : k.p;
+    if (!foe || foe.state === "dead" || k.fxfin) return false;
+    f.en = 0;
+    k.fxfin = 1;
+    foe.buf = null; f.buf = null;
+    var strk = ["Punch_A", "Punch_B", "Kick_A", "Kick_B"];
+    DskFx.finisher(adapt(f), adapt(foe), {
+      onCue: function (name, data) {
+        if (name === "strike") {
+          f.play(strk[data.index % 4], { once: true, speed: 2.2, fade: 0.03, restart: true });
+          foe.hp = Math.max(1, foe.hp - 2.4 * f.dmgMult);
+          ea(data.point.x, data.point.y, 8, 0x9fd8ff, 5);
+          xn.play("slash", 0.7);
+        }
+        if (name === "grab") {
+          var _dir = (f.face || 1) >= 0 ? 1 : -1;
+          f.x = foe.x - _dir * 1.55; foe.facing(-_dir, true); f.facing(_dir, true);
+          f.play("2H_Melee_Idle", { once: true, speed: 1, fade: 0.08, restart: true });
+        }
+        if (name === "windup") f.play("2H_Melee_Idle", { once: true, speed: 1, fade: 0.1, restart: true });
+        if (name === "finish") {
+          f.play("2H_Melee_Attack_Slice", { once: true, speed: 1.4, fade: 0.04, restart: true });
+          foe.hp -= 30 * f.dmgMult;
+          xn.play("heavy", 1);
+          if (foe.hp <= 0) df(foe, f); else uf(foe, 0.5, f.face * 6);
+        }
+      },
+      onEnd: function () { k.fxfin = 0; }
+    });
+    return true;
+  };
+})();
