@@ -16097,6 +16097,7 @@ wi.Nightshade = { label: "NIGHTSHADE", model: "Rogue", kit: "dual", show: ["Knif
 wi.Tempest = { label: "TEMPEST", model: "Mage", kit: "staff", show: ["2H_Staff"], tint: [-0.7, 1.0, 1.05, 1.1], hp: 90, dmg: 0.95, spd: 0.95, reach: 1, blurb: "Storm staff. Long-range fireballs.", sp: "FIREBALL", stats: [0.4, 0.6, 0.6, 1.0] };
 wi.Warlord = { label: "WARLORD", model: "Barbarian", kit: "sword2", show: ["2H_Axe"], scale: 1.1, tint: [-0.5, 0.8, 0.65, 0.65], hp: 150, dmg: 1.35, spd: 0.82, reach: 1.1, blurb: "Black-iron axe. Slowest, hits like a wall.", sp: "AXE STORM", stats: [1.0, 1.0, 0.3, 0.8], slow: 1.2 };
 wi.Knight.samurai = 0; wi.Knight.codebody = 0; wi.Knight.ronin = 1; wi.Knight.model = "Monk_Q"; wi.Knight.show = []; wi.Knight.blurb = "Black ronin monk. Balanced. Spinning slash."; wi.Warlord.kit2 = "warlord"; wi.Frostguard.kit2 = "frostguard"; wi.Nightshade.kit2 = "nightshade"; wi.Nightshade.model = "Rogue_Hooded"; wi.Nightshade.tint = [0, 0.95, 0.9, 1.0]; wi.Monk.kit2 = "monk"; wi.Tempest.kit2 = "tempest"; wi.Knight.tint = [0, 1, 1, 1, 0.1, 0.11, 0.17]; wi.Knight.blurb = "Black-faced samurai blade. Balanced. Spinning slash.";
+wi.Kaji = { label: "KAJI", model: "Knight", kit: "sword1", show: ["1H_Sword"], tint: [-0.5, 1.1, 1.0, 1.0], hp: 112, dmg: 1.05, spd: 1.05, reach: 1.0, blurb: "Ember-forged blade. Quick, balanced duelist.", sp: "FLAME CUT", stats: [0.6, 0.7, 0.65, 0.6] };
 var NET = { on: 0, go: 0 }, k = { p: null, e: null, state: "menu", paused: false, tscale: 1, hitstop: 0, shake: 0, shakeT: 0, camX: 0, camD: 11, round: 1, pw: 0, ew: 0, lock: 0, projs: [], parts: [], pops: [], eDef: null, stageI: 0, t: 0, koT: 0, ended: false, fightDmgTaken: 0, perfect: true }, Ri = { left: 0, right: 0, jump: 0, block: 0 }, Rn = { punch: 0, kick: 0, slash: 0, special: 0, dodge: 0, jump: 0 }, It = { t: 0, mx: 0, block: 0, plan: null }, hi = new kt();
 Vn.add(hi);
 function ea(i13, e, t, n = 16767392, s = 6) {
@@ -17108,7 +17109,7 @@ window.__Ri = Ri;
 window.__Rn = Rn;
 ;
 (function() {
-  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 15), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
+  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 16), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
   function idb() {
     return new Promise(function(res, rej) {
       var r = indexedDB.open("dusk", 1);
