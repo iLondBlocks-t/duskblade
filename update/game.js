@@ -17108,7 +17108,7 @@ window.__Ri = Ri;
 window.__Rn = Rn;
 ;
 (function() {
-  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 14), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
+  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 15), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
   function idb() {
     return new Promise(function(res, rej) {
       var r = indexedDB.open("dusk", 1);
