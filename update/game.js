@@ -16962,6 +16962,8 @@ three/build/three.module.js:
     NET.sent = 0;
     var code = "", c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     for (var i13 = 0; i13 < 5; i13++) code += c[Math.floor(Math.random() * c.length)];
+    var typed = (($("onin") || {}).value || "").trim().toUpperCase();
+    if (/^[A-Z0-9]{4,8}$/.test(typed)) code = typed;
     msg("Creating room\u2026");
     getRelay().then(function(url) {
       if (!url) {
