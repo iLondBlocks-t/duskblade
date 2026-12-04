@@ -16465,7 +16465,147 @@ function wf() {
     k.p && Sf();
   }, 300));
 }
+/* ===== KAJI CINEMATIC ULTIMATE (offline/story only, never in online lockstep) ===== */
+var CINE_CFG = { hero: "Kaji", dmg: 40, need: 100, cost: 100, time: { place: 1.3, charge: 3.4, push: 4.1, release: 4.2, end: 7.2 } };
+var CINE = { on: false, req: 0, built: false };
+function cineQ() { var q = "high"; try { q = GFX.key; } catch (e) {} return q === "low" ? 0.4 : q === "balanced" ? 0.7 : 1; }
+function cineTex(kind) {
+  var c = document.createElement("canvas"); c.width = c.height = 128; var x = c.getContext("2d");
+  if (kind === "ring") { x.strokeStyle = "#fff"; x.lineWidth = 7; x.shadowColor = "#fff"; x.shadowBlur = 12; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.stroke(); }
+  else { var g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,255,255,.7)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
+  return new Rr(c);
+}
+function cineShell(f, col, push) {
+  var u = { value: 0 }, m = new Ht({ color: col, transparent: true, depthWrite: false, blending: bi, opacity: 1 });
+  m.onBeforeCompile = function (sh) {
+    sh.uniforms.uI = u;
+    sh.vertexShader = "varying float vF;\n" + sh.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n transformed += normalize(objectNormal) * " + push.toFixed(3) + ";\n vec4 mvp = modelViewMatrix * vec4(transformed,1.0);\n vF = pow(1.0 - abs(dot(normalize(normalMatrix * objectNormal), normalize(-mvp.xyz))), 2.0);");
+    sh.fragmentShader = "varying float vF; uniform float uI;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", "gl_FragColor.rgb *= (0.5 + vF * 2.5) * uI; gl_FragColor.a = clamp((0.15 + vF) * uI, 0.0, 1.0);\n#include <dithering_fragment>");
+  };
+  m.customProgramCacheKey = function () { return "cineshell" + push; };
+  var list = [];
+  f.model.traverse(function (o) { if (o.isSkinnedMesh && o.visible) { var s = o.clone(); s.material = m; s.renderOrder = 6; s.frustumCulled = false; o.parent.add(s); list.push(s); } });
+  return { u: u, m: m, list: list, rm: function () { list.forEach(function (s) { s.parent && s.parent.remove(s); }); m.dispose(); } };
+}
+function cineBuild() {
+  var q = cineQ(), C = CINE;
+  C.g = new kt(); C.g.visible = false; Vn.add(C.g);
+  C.glow = cineTex("glow"); C.ringT = cineTex("ring");
+  C.spr = []; var n = Math.round(90 * q);
+  for (var i = 0; i < n; i++) { var s = new Vi(new yi({ map: C.glow, color: 0xffa040, blending: bi, depthWrite: false, transparent: true })); s.visible = false; s.userData = { life: 0 }; C.g.add(s); C.spr.push(s); }
+  C.lines = []; var nl = Math.round(36 * q);
+  for (var j = 0; j < nl; j++) { var l = new ft(new ii(0.035, 3.5 + Math.random() * 3), new Ht({ color: 0xffd080, blending: bi, transparent: true, opacity: 0.8, depthWrite: false, side: 2 })); l.userData = { a: Math.random() * 6.28, r: 1.2 + Math.random() * 3.5, y: Math.random() * 8, v: 14 + Math.random() * 16 }; C.g.add(l); C.lines.push(l); }
+  C.rings = []; for (var r = 0; r < 4; r++) { var rm = new ft(new ii(1, 1), new Ht({ map: C.ringT, color: 0xffb050, blending: bi, transparent: true, depthWrite: false, side: 2, opacity: 0 })); rm.rotation.x = -Math.PI / 2; C.g.add(rm); C.rings.push(rm); }
+  C.shock = new ft(new ii(1, 1), new Ht({ map: C.ringT, color: 0xffffff, blending: bi, transparent: true, depthWrite: false, side: 2, opacity: 0 })); C.g.add(C.shock);
+  C.aura = new Vi(new yi({ map: C.glow, color: 0xff8a30, blending: bi, depthWrite: false, transparent: true, opacity: 0 })); C.g.add(C.aura);
+  C.bars = document.createElement("div"); C.bars.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .4s";
+  C.bars.innerHTML = '<div style="position:absolute;left:0;right:0;top:0;height:11%;background:#000"></div><div style="position:absolute;left:0;right:0;bottom:0;height:11%;background:#000"></div>'; document.body.appendChild(C.bars);
+  C.btn = document.createElement("div"); C.btn.className = "b"; C.btn.style.cssText = "display:none;background:linear-gradient(#ffb040,#b02800);border-color:#ffe0a0;touch-action:none;position:fixed;z-index:5;right:max(18px,env(safe-area-inset-right));bottom:calc(clamp(58px,17vh,90px)*2 + 40px);flex-direction:column";
+  C.btn.innerHTML = '<span style="font-size:clamp(18px,5.4vh,30px)">&#9733;</span><small style="font-size:clamp(8px,1.9vh,11px);font-weight:800;letter-spacing:1px">ULT</small>';
+  C.btn.addEventListener("pointerdown", function (e) { e.preventDefault(); CINE.req = 0.3; }); document.body.appendChild(C.btn);
+  addEventListener("keydown", function (e) { if (e.code === "KeyO" && !e.repeat) CINE.req = 0.3; });
+  C.built = true;
+}
+function cineAllowed() {
+  var p = k.p, e = k.e;
+  return p && e && !NET.on && !k.paused && k.state === "fight" && p.def && p.def.heroKey === CINE_CFG.hero && p.alive !== false && p.hp > 0 && e.hp > 0 && (p.state === "idle" || p.state === "walk" || p.state === "block") && p.y <= 0.01 && e.state !== "dead";
+}
+function cineStart() {
+  var C = CINE, p = k.p, e = k.e, q = cineQ();
+  if (!C.built) cineBuild();
+  C.on = true; C.t = 0; C.p = p; C.e = e; C.dealt = false; C.fired = false; C.q = q;
+  C.savedScale = k.tscale; C.fov = Gn.fov; C.bg = Vn.background; C.hid = [];
+  p.en = Math.max(0, p.en - CINE_CFG.cost); p.setState("cine"); p.vx = 0; p.inv = 99; e.vx = 0;
+  C.face = p.face || 1; C.px = p.x; C.ex = e.x;
+  for (var i = 0; i < Vn.children.length; i++) { var c = Vn.children[i]; if (c === p.root || c === e.root || c === C.g || c.isLight || c === p.trail || c === e.trail) continue; if (c.visible) { C.hid.push(c); c.visible = false; } }
+  Vn.background = new we(0x000000);
+  C.sword = p.model.getObjectByName("1H_Sword");
+  if (C.sword) { C.sPar = C.sword.parent; C.sPos = C.sword.position.clone(); C.sQuat = C.sword.quaternion.clone(); C.sScl = C.sword.scale.clone(); C.sWorldS = new N(); C.sword.getWorldPosition(C.sWorldS); Vn.attach(C.sword); C.hull = p.model.getObjectByName("1H_Sword_hull"); if (C.hull) { C.hPar = C.hull.parent; C.hPos = C.hull.position.clone(); C.hQuat = C.hull.quaternion.clone(); C.hScl = C.hull.scale.clone(); C.sword.attach(C.hull); } }
+  C.shK = cineShell(p, 0xff9a30, 0.012); C.shE = cineShell(e, 0x6a30ff, 0.01);
+  C.g.visible = true; C.bars.style.opacity = 1; k.tscale = 0;
+  p.play("PickUp", { once: true, speed: 0.9, fade: 0.1, restart: true });
+  try { xn.play("whoosh", 0.5); } catch (x) {}
+  k.cineActive = true;
+}
+function cineEnd() {
+  var C = CINE; if (!C.on) return; C.on = false; k.cineActive = false;
+  var p = C.p, e = C.e;
+  try { if (C.hull && C.hPar) { C.hPar.add(C.hull); C.hull.position.copy(C.hPos); C.hull.quaternion.copy(C.hQuat); C.hull.scale.copy(C.hScl); } if (C.sword && C.sPar) { C.sPar.add(C.sword); C.sword.position.copy(C.sPos); C.sword.quaternion.copy(C.sQuat); C.sword.scale.copy(C.sScl); } } catch (x) {}
+  C.hid.forEach(function (c) { c.visible = true; }); C.hid = [];
+  Vn.background = C.bg; C.shK && C.shK.rm(); C.shE && C.shE.rm(); C.shK = C.shE = null;
+  C.g.visible = false; C.bars.style.opacity = 0; Gn.fov = C.fov; Gn.updateProjectionMatrix();
+  if (k.state !== "ko" && k.state !== "over") k.tscale = 1;
+  if (p && (p.state === "cine" || p.state === "cine2")) { p.setState("idle"); p.play(p.kit && p.kit.idle || "Idle", { fade: 0.15 }); }
+  if (p) p.inv = Math.min(p.inv, 0.4);
+}
+function cineGlowAt(s, x, y, z, size, col, op) { s.visible = true; s.position.set(x, y, z); s.scale.setScalar(size); s.material.color.setHex(col); s.material.opacity = op; }
+function cineSpawn(C, kind, x, y) {
+  for (var i = 0; i < C.spr.length; i++) { var s = C.spr[i]; if (s.userData.life <= 0) { var a = Math.random() * 6.283, b = (Math.random() - 0.5) * 3.1, r = 2.5 + Math.random() * 2.5; s.userData = kind === "in" ? { life: 0.9 + Math.random() * 0.5, max: 1.2, x0: x + Math.cos(a) * Math.cos(b) * r, y0: y + Math.sin(b) * r, z0: Math.sin(a) * Math.cos(b) * r, tx: x, ty: y, kind: 1, sz: 0.25 + Math.random() * 0.3 } : { life: 0.7 + Math.random() * 0.6, max: 1.0, x0: x, y0: y, z0: 0, vx: Math.cos(a) * (3 + Math.random() * 9), vy: Math.random() * 7 - 1, vz: Math.sin(a) * (3 + Math.random() * 9), kind: 2, sz: 0.3 + Math.random() * 0.4 }; return; } }
+}
+var cine_e = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x); };
+function cineTick(dt) {
+  var C = CINE;
+  if (!C.built && k.p && k.p.def && k.p.def.heroKey === CINE_CFG.hero && !NET.on) cineBuild();
+  if (C.req > 0) { C.req -= dt; if (!C.on && cineAllowed() && k.p.en >= CINE_CFG.need) { C.req = 0; cineStart(); } }
+  if (C.built && C.btn) { var show = !!(k.p && k.p.def && k.p.def.heroKey === CINE_CFG.hero && !NET.on && (k.state === "fight" || k.state === "intro")); C.btn.style.display = show ? "flex" : "none"; C.btn.style.opacity = show && k.p.en >= CINE_CFG.need ? 1 : 0.35; }
+  if (!C.on) return;
+  var p = C.p, e = C.e, T = CINE_CFG.time;
+  if (k.p !== p || k.e !== e || (k.state !== "fight" && k.state !== "ko") || k.paused) { cineEnd(); return; }
+  if (C.t < T.release) k.tscale = 0;
+  var rate = C.t < T.release ? 1 : 0.35; C.t += dt;
+  var t = C.t, face = C.face, px = C.px, ex = C.ex;
+  if (t < T.release) { p.mixer.update(dt); }
+  // sword to ground
+  if (C.sword && t < T.release + 1) {
+    var sx = px + face * 0.9, w = cine_e((t - 0.35) / 0.7);
+    C.sword.position.set(C.sWorldS.x + (sx - C.sWorldS.x) * w, C.sWorldS.y * (1 - w) + 0.9 * w * 0 + 0.05 * w + (Math.sin(w * 3.14) * 0.6), C.sWorldS.z * (1 - w) + 0.15 * w);
+    C.sword.rotation.set(0, 0, 0); C.sword.rotation.z = w * 1.45 * face; C.sword.rotation.x = w * 0.2;
+  }
+  if (t > T.place && t < T.place + 0.2 && !C.cast) { C.cast = 1; p.play("Spellcasting", { fade: 0.25, speed: 1 }); }
+  if (t > T.release - 0.3 && !C.pre) { C.pre = 1; p.play("Spellcast_Raise", { once: true, fade: 0.1, speed: 1.2, restart: true }); }
+  var ch = cine_e((t - T.place) / (T.charge - T.place)), I = t < T.release ? 0.35 + ch * 1.6 : Math.max(0, 2.2 - (t - T.release) * 1.4);
+  C.shK.u.value = I * (0.8 + 0.2 * Math.sin(t * 25)); C.shE.u.value = t < T.release ? ch * 0.9 : Math.max(0, 1.2 - (t - T.release));
+  var cx = px, cy = 1.1;
+  // particles
+  if (t > T.place * 0.6 && t < T.release) { var nsp = (1 + ch * 3) | 0; for (var i = 0; i < nsp * C.q; i++) cineSpawn(C, "in", cx, cy); }
+  if (!C.fired && t >= T.release) {
+    C.fired = true; var sh = Math.round(40 * C.q) + 10; for (var j = 0; j < sh; j++) cineSpawn(C, "out", ex, 1.2);
+    try { Th(0.9, "#fff"); xn.play("heavy", 1); xn.play("ko", 0.5); } catch (x) {} k.shake = 1; k.hitstop = 0.18; hl("ULTIMATE", 1.2);
+    p.play("Spellcast_Shoot", { once: true, fade: 0.05, speed: 1.1, restart: true });
+    for (var hid = 0; hid < C.hid.length; hid++) { if (C.hid[hid] === hi) { hi.visible = true; C.hid.splice(hid, 1); break; } }
+    k.tscale = 0.3; C.shockT = 0;
+    if (!C.dealt) { C.dealt = true; var dmg = CINE_CFG.dmg * (p.dmgMult || 1); e.inv = 0; e.hp -= dmg; k.cineDmg = dmg; try { ff(e, Math.round(dmg)); } catch (x) {} if (e.hp <= 0) df(e, p); else nv(e, p, { knock: 3.5 }); p.setState("idle"); p.state = "cine2"; }
+  }
+  if (C.fired) { C.shockT += dt; p.mixer.update(dt * 0.3); var st = C.shockT; C.shock.visible = true; var sc = 1 + st * 28; C.shock.scale.set(sc, sc, 1); C.shock.position.set(ex, 1.2, 0); C.shock.quaternion.copy(Gn.quaternion); C.shock.material.opacity = Math.max(0, 1 - st * 1.6); }
+  else C.shock.visible = false;
+  // rings
+  for (var ri = 0; ri < C.rings.length; ri++) { var rg = C.rings[ri], ph = ((t * 0.7 + ri / C.rings.length) % 1); rg.visible = t < T.release + 0.2; rg.position.set(cx, 0.03 + ph * 0.2, 0); var rs = (1 - ph) * (4.5 - ch * 1.5) + 0.5; rg.scale.set(rs, rs, 1); rg.material.opacity = (t > 0.5 ? 0.9 : 0.3) * ph * (0.4 + ch); rg.rotation.x = -Math.PI / 2; }
+  // speed lines
+  for (var li = 0; li < C.lines.length; li++) { var ln = C.lines[li], d = ln.userData; d.y += d.v * dt * (0.5 + ch); if (d.y > 7) d.y = -1; ln.visible = t > T.place * 0.5 && t < T.release + 0.1; ln.position.set(cx + Math.cos(d.a) * d.r, d.y, Math.sin(d.a) * d.r); ln.quaternion.copy(Gn.quaternion); ln.material.opacity = 0.2 + ch * 0.7; }
+  // sprites
+  for (var si = 0; si < C.spr.length; si++) { var s = C.spr[si], u = s.userData; if (u.life <= 0) { s.visible = false; continue; } u.life -= dt * rate; var f = 1 - u.life / u.max; if (u.kind === 1) { var z = f * f; s.visible = true; s.position.set(u.x0 + (u.tx - u.x0) * z, u.y0 + (u.ty - u.y0) * z, u.z0 * (1 - z)); s.scale.setScalar(u.sz * (1 - 0.6 * f) * 1.5); s.material.color.setHex(f > 0.7 ? 0xffe8b0 : 0xff9a30); s.material.opacity = 0.9; } else { s.visible = true; u.vy -= 6 * dt; u.x0 += u.vx * dt * rate; u.y0 += u.vy * dt * rate; u.z0 += u.vz * dt * rate; s.position.set(u.x0, Math.max(0.05, u.y0), u.z0); s.scale.setScalar(u.sz * (1 - f * 0.7)); s.material.color.setHex(0xffd080); s.material.opacity = Math.max(0, 1 - f); } }
+  // aura
+  cineGlowAt(C.aura, cx, 1.2, -0.3, (2.5 + ch * 3.5 + (C.fired ? Math.max(0, 1 - C.shockT) * 6 : 0)), 0xff8a30, t < T.release + 0.8 ? Math.min(0.85, 0.15 + ch) : 0);
+  // camera
+  var w = 1, ft0 = T.end - 0.9; if (t > ft0) w = 1 - cine_e((t - ft0) / 0.9);
+  var cp = new N(), look = new N(), fov = 45;
+  if (t < T.place) { var a = t / T.place; cp.set(px - face * 2.2, 1.4 - a * 0.2, 4.4 - a * 0.8); look.set(px + face * 0.4, 0.9, 0); }
+  else if (t < T.charge) { var b = (t - T.place) / (T.charge - T.place), ang = -0.5 + b * 1.4, rad = 4.2 - b * 1.4; cp.set(px + Math.sin(ang) * rad * face, 0.7 + b * 0.8, Math.cos(ang) * rad + 1.5); look.set(px, 1.1 + b * 0.2, 0); fov = 50 - b * 6; }
+  else if (t < T.release) { var c2 = (t - T.charge) / (T.release - T.charge), c3 = cine_e(c2); cp.set(px + face * (0.8 - c3 * 0.3) + (Math.random() - 0.5) * 0.02 * c2, 1.5, 4.0 - c3 * 1.3); look.set(px, 1.35, 0); fov = 42 - c3 * 6; }
+  else { var d2 = t - T.release, c4 = cine_e(d2 / 1.0); cp.set(px - face * (2.5 + c4 * 1.5), 1.6 + c4 * 0.6, 4.2 + c4 * 2.5); look.set((px + ex) / 2 + face * 0.5, 1.2, 0); fov = 40 + c4 * 8; if (k.shake > 0) cp.x += (Math.random() - 0.5) * k.shake * 0.4; }
+  C.camP = cp; C.camL = look; C.camF = fov; C.camW = w;
+  if (t >= T.end) cineEnd();
+}
+function cineCam() {
+  var C = CINE; if (!C.on || !C.camP) return;
+  var w = C.camW, np = Gn.position.clone(), nq = Gn.quaternion.clone(), nf = C.fov;
+  Gn.position.copy(C.camP); Gn.lookAt(C.camL); var cq = Gn.quaternion.clone(); var cpz = Gn.position.clone();
+  Gn.position.lerpVectors(np, cpz, w); Gn.quaternion.copy(nq).slerp(cq, w); Gn.fov = nf + (C.camF - nf) * w; Gn.updateProjectionMatrix();
+  js.visible = false; pl.visible = false;
+}
+
 function gf(i13) {
+  try { cineTick(i13); } catch (_ce) { console.error(_ce); try { cineEnd(); } catch (_) {} }
   let e = k.p, t = k.e;
   if (e) {
     for (let l of [e, t]) l.root.position.set(l.x, l.y, 0), l.spriteUpdate && l.spriteUpdate(), l.faceAng += (l.tgtAng - l.faceAng) * Math.min(1, i13 * 18), l.model.rotation.y = l.faceAng, l.shadow.scale.setScalar(1 - Math.min(0.6, l.y * 0.2)), l.shadow.material.opacity = 1 - Math.min(0.6, l.y * 0.2);
@@ -16474,6 +16614,7 @@ function gf(i13) {
     let a = (Math.random() - 0.5) * k.shake * 0.6, o = (Math.random() - 0.5) * k.shake * 0.5;
     Gn.position.set(k.camX * 0.95 + a, 2 + o, k.camD), Gn.lookAt(k.camX * 0.95, 1.3 + (k.camD - 10) * 0.04, 0), Gn.rotation.z = (Math.random() - 0.5) * k.shake * 0.02, js.position.x = k.camX * 0.8;
   } else Gn.position.set(0, 1.9, 11), Gn.lookAt(0, 1.4, 0), js.position.x = 0;
+  try { cineCam(); } catch (_ce) { console.error(_ce); try { cineEnd(); } catch (_) {} }
   ss.render(Vn, Gn);
 }
 function Rf() {
@@ -17110,7 +17251,7 @@ window.__Ri = Ri;
 window.__Rn = Rn;
 ;
 (function() {
-  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 17), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
+  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 18), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
   function idb() {
     return new Promise(function(res, rej) {
       var r = indexedDB.open("dusk", 1);
