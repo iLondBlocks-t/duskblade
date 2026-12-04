@@ -16176,7 +16176,7 @@ function ol(i13, e, t, n) {
     let r = e.x - i13.x;
     Math.abs(r) > 0.15 && i13.state !== "atk" && i13.state !== "dodge" && i13.facing(r > 0 ? 1 : -1);
   }
-  for (let r of ["punch", "kick", "slash", "special", "dodge", "jump"]) t[r] && (i13.buf = r, i13.bufT = 0.28);
+  for (let r of ["punch", "kick", "slash", "special", "jump"]) t[r] && (i13.buf = r, i13.bufT = 0.28);
   i13.bufT -= n, i13.bufT <= 0 && (i13.buf = null);
   let s = i13.y <= 1e-3 && i13.vy <= 0;
   switch (i13.state) {
@@ -16367,6 +16367,7 @@ addEventListener("keydown", (i13) => {
 addEventListener("keyup", (i13) => {
   dl[i13.code] && (Ri[dl[i13.code]] = 0);
 });
+document.querySelectorAll('.b[data-k="dodge"]').forEach((x) => x.remove());
 document.querySelectorAll(".b").forEach((i13) => {
   let e = i13.dataset.k, t = e === "left" || e === "right" || e === "block", n = (r) => {
     r.preventDefault(), i13.classList.add("on"), t ? Ri[e] = 1 : Rn[e] = 1;
@@ -17109,7 +17110,7 @@ window.__Ri = Ri;
 window.__Rn = Rn;
 ;
 (function() {
-  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 16), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
+  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 17), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
   function idb() {
     return new Promise(function(res, rej) {
       var r = indexedDB.open("dusk", 1);
