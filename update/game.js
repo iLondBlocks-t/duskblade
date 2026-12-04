@@ -17106,7 +17106,7 @@ window.__Ri = Ri;
 window.__Rn = Rn;
 ;
 (function() {
-  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 12), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
+  var BASE = window.__BASE || 7, CUR = Math.max(window.__CUR || BASE, 14), CFG = "https://raw.githubusercontent.com/iLondBlocks-t/duskblade/main/update/";
   function idb() {
     return new Promise(function(res, rej) {
       var r = indexedDB.open("dusk", 1);
@@ -17135,6 +17135,11 @@ window.__Rn = Rn;
   b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:50;background:rgba(0,0,0,.6);color:#fff;font:600 12px sans-serif;padding:6px 10px;border:1px solid #fff5;border-radius:8px;display:none;cursor:pointer;user-select:none";
   b.textContent = "\u27F3 UPDATE (v" + CUR + ")";
   document.body.appendChild(b);
+  var vb = document.createElement("div");
+  vb.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:50;color:#fff;opacity:.55;font:600 11px sans-serif;pointer-events:none;display:none";
+  vb.textContent = "v" + CUR;
+  document.body.appendChild(vb);
+  setInterval(function() { vb.style.display = title() ? "block" : "none"; }, 500);
   var ab = document.createElement("div");
   ab.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9999;background:rgba(0,0,0,.8);color:#fff;font:700 14px sans-serif;padding:8px 16px;border:1px solid #ffb84d;border-radius:10px;display:none;pointer-events:none";
   document.body.appendChild(ab);
